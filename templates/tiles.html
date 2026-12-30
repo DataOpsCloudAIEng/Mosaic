@@ -1,0 +1,19 @@
+{% macro grid(posts) %}
+{% if posts %}
+<div class="mosaic">
+  {% for post in posts %}
+  <article class="tile personal">
+    {% if post.images %}<img src="/media/{{ post.images[0].file }}" alt="{{ post.images[0].alt }}" loading="lazy">{% endif %}
+    <div class="body">
+      <p class="meta"><time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at.strftime("%B %Y") }}</time></p>
+      <h2>{{ post.title }}</h2>
+      <p class="text">{{ post.summary or post.text }}</p>
+      <a class="source" href="/stories/{{ post.id }}.html">Read the story</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No stories here yet.</p>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if post and post.title %}{{ post.title }} · {% elif section and section != "home" %}{{ section|capitalize }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ site.tagline }}">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/">{{ site.title }}</a></h1>
+    <p>{{ site.tagline }}</p>
+    <nav aria-label="Sections">
+      {% for key, label, href in [("home", "Home", "/"), ("professional", "Professional", "/professional.html"), ("personal", "Personal", "/personal.html")] %}
+      <a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+</body>
+</html>

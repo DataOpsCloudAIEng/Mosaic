@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f5f4, #141918);
+  --tile: light-dark(#ffffff, #1e2524);
+  --ink: light-dark(#17211f, #e8eeec);
+  --muted: light-dark(#576562, #9dadaa);
+  --professional: light-dark(#0b6078, #6cc4dc);
+  --personal: light-dark(#a63d2f, #f2a093);
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1120px; padding: 2.5rem 1.25rem 4rem; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--professional); outline-offset: 3px; }
+h1 { margin: 0; font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.03em; }
+h1 a { text-decoration: none; }
+header p { margin: .5rem 0 1.5rem; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-bottom: 2rem; }
+nav a { padding: .35rem 0; text-decoration: none; color: var(--muted); }
+nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: 0 2px 0 currentColor; }
+.mosaic { columns: 20rem; column-gap: 1.25rem; }
+.tile { break-inside: avoid; margin-bottom: 1.25rem; background: var(--tile); border-radius: 6px; overflow: hidden; }
+.tile img { display: block; width: 100%; height: auto; }
+.body { padding: 1.1rem 1.25rem 1.25rem; }
+.meta { margin: 0 0 .5rem; font-size: .85rem; font-weight: 600; }
+.personal .meta { color: var(--personal); }
+.text { margin: 0 0 .9rem; white-space: pre-line; overflow-wrap: anywhere; }
+.source { font-size: .9rem; }
+.empty { padding: 3rem 0; color: var(--muted); }
+h2 { margin: 0 0 .5rem; font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
+.story { max-width: 42rem; }
+.story h2 { font-size: 2rem; }
+.story .text { font-size: 1.1rem; margin-bottom: 1.5rem; }
+.story img { display: block; width: 100%; height: auto; margin-bottom: 1.25rem; border-radius: 6px; }
+.intro { max-width: 42rem; margin-bottom: 2.5rem; }
+.intro h2 { font-size: 2rem; }
+.intro .text { font-size: 1.15rem; }
+.profile { max-width: 52rem; }
+.profile section { margin-bottom: 2.75rem; }
+.profile h3 { margin: 0 0 1rem; font-size: 1.35rem; color: var(--professional); }
+.entry { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem 1.5rem; margin-bottom: 1.5rem; }
+.entry h4 { margin: 0; font-size: 1.05rem; }
+.entry p { margin: 0; }
+.entry .text { margin-top: .5rem; }
+.when, .where, .updated { color: var(--muted); }
+.skills { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 40rem) { .entry { grid-template-columns: 1fr; } }

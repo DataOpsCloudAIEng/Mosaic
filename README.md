@@ -1,0 +1,140 @@
+# Mosaic
+
+A personal website that shows a LinkedIn profile and travel stories built from
+selected photos. New content is picked up once a day. It is designed to run entirely on free tiers.
+
+## How it works
+
+| Agent | What it does | Code |
+|---|---|---|
+| Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |
+| Travel | Turns a Google Drive folder of photos into a story | `mosaic/travel/` |
+| Verifier | Checks the site before and after it goes live | `mosaic/verifier.py` |
+| Healer | Reports problems and suggests code fixes | `mosaic/healer.py` |
+
+`azure-pipelines-daily.yml` runs the agents every morning (`mosaic/daily.py`) and commits new content.
+That push starts `azure-pipelines.yml`, which deploys the site.
+
+### What heals by itself
+
+| Problem | Response |
+|---|---|
+| A service is briefly down | Retried within the run, then again the next day |
+| One trip or agent fails | The others carry on |
+| The AI is unavailable | Your own words are published |
+| The new site fails its checks | It isn't published |
+| The live site fails its checks after a deployment | The last good version is put back |
+| A bug in the code | The Healer suggests a tested fix as a pull request, **which you review and merge** |
+
+Whatever is left is listed in one GitHub issue, "Mosaic needs attention", which closes once the problem is gone.
+
+## Preview locally
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+.venv/bin/python -m mosaic.build --samples   # made-up content, preview only
+.venv/bin/python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Then open http://localhost:8000. Without `--samples`, the site uses the real content in `content/`.
+Change the title and tagline in `site.json`.
+
+## Add a trip
+
+Put the photos in a Google Drive folder named with the month and place, such as `2026-12 Goa`,
+inside your shared `Mosaic trips` folder. Add a file or Google Doc called `note` with a few lines
+about the trip if you want a written story.
+
+The daily run then:
+
+- drops blurry, duplicate and very small photos, and picks up to 10 from across the trip
+- removes GPS and all other hidden data from the published copies
+- waits until 7 days after the last photo, so the site doesn't show that you are away
+- writes a story from the place, month, trip length and note; without a note it only adds a caption
+
+Photos are never sent to an AI service. The **note is sent to Gemini**, whose free tier may use it
+to improve Google's products and may show it to human reviewers, so keep private details out of it.
+Put `#nosite` in the note to hold a trip back. To rebuild a published trip, delete its file in `content/posts/`.
+
+Preview a trip from this computer, without publishing it:
+
+```sh
+.venv/bin/python -m mosaic.travel.agent --folder "/path/to/2026-12 Goa"
+.venv/bin/python -m mosaic.build --preview
+```
+
+Set `GEMINI_API_KEY` first to try the AI story; otherwise your note is used as written.
+
+### Connect Google Drive
+
+1. At https://console.cloud.google.com, create a project and enable the **Google Drive API**. No billing account is needed.
+2. Create a **service account** with no roles, then create a JSON key for it.
+3. In Drive, create a folder named `Mosaic trips` and share it with the service account's email address as **Viewer**.
+   It can see only what you share with it.
+4. At https://aistudio.google.com, create a Gemini API key in a project without billing, so it cannot be charged.
+5. In Azure DevOps, under **Pipelines > Library > Secure files**, upload the JSON key as `google-service-account.json`,
+   then delete your local copy.
+
+Then follow **Set up the daily run** below.
+
+## Update your LinkedIn profile
+
+LinkedIn's API doesn't offer your experience, education or skills in most countries, but you can download them.
+Do this whenever you change your profile:
+
+1. On a computer, open LinkedIn **Settings & Privacy > Data privacy > Download your data**.
+2. Choose only the profile categories you want: Profile and Positions are required; Education, Skills and
+   Certifications are optional. **Don't choose the larger archive**, which includes messages and contacts.
+3. LinkedIn emails a link, usually within minutes. It works for 72 hours.
+4. Put the zip file in a folder called `LinkedIn profile` inside your shared `Mosaic trips` folder.
+
+The next daily run updates the site from the newest file. It publishes your name, headline, summary, experience,
+education, certifications and skills, including any you hide on LinkedIn. It never reads your address, birth date,
+email, messages or contacts, and sends nothing to an AI service.
+
+Preview it without publishing:
+
+```sh
+.venv/bin/python -m mosaic.linkedin_profile --file /path/to/download.zip
+.venv/bin/python -m mosaic.build --preview
+```
+
+## Deploy to Azure
+
+1. In your own Azure subscription, create a resource group named `rg-mosaic`.
+2. In Azure DevOps, create an Azure Resource Manager service connection named `mosaic-azure`,
+   limited to that resource group.
+3. Create a pipeline from `azure-pipelines.yml` in the GitHub repository.
+4. Add the pipeline variables `ALERT_EMAIL` and `BUDGET_START_DATE` (first day of the current
+   month, such as `2027-01-01`). Do not change the date later.
+5. Run it. If it reports no hosted parallelism, request the free grant from Microsoft.
+
+The budget only sends alerts; it does not stop spending.
+
+After each deployment the Verifier checks the live site. A version that passes gets the git tag `last-good`,
+which is what a rollback restores. The very first deployment has nothing to roll back to.
+
+## Set up the daily run
+
+Do this after the first deployment.
+
+1. On GitHub, create the label `mosaic-health`.
+2. Create a fine-grained GitHub token for this repository only, with read and write access to **Contents**,
+   **Issues** and **Pull requests**. Note when it expires.
+3. In Azure DevOps, create a second pipeline from `azure-pipelines-daily.yml` with these variables:
+
+| Variable | Value | Secret |
+|---|---|---|
+| `GITHUB_TOKEN` | The token from step 2 | Yes |
+| `DRIVE_FOLDER_ID` | Last part of the Drive folder's web address | |
+| `GEMINI_API_KEY` | Your Gemini key | Yes |
+| `SITE_URL` | The website's address, starting with `https://` | |
+
+4. The secure file `google-service-account.json` must exist before the first run.
+5. The pipeline's GitHub connection needs write access, and `main` must accept its pushes.
+6. In Azure DevOps, add a notification for failed builds. GitHub doesn't email you about issues created with
+   your own token unless you turn on notifications for your own updates.
+
+An agent whose variables are missing is skipped, so you can connect them one at a time.

@@ -1,0 +1,46 @@
+{
+  "updated": "2026-12-30",
+  "name": "Sample Person",
+  "headline": "Sample headline: cloud and data engineer",
+  "summary": "This is made-up profile text for previewing the layout.\n\nIt shows how a second paragraph looks.",
+  "experience": [
+    {
+      "company": "Example Cloud Co",
+      "title": "Lead Engineer",
+      "description": "Runs the made-up platform team.\nMoved everything to infrastructure as code.",
+      "location": "Sample City",
+      "start": "Mar 2023",
+      "end": ""
+    },
+    {
+      "company": "Example Data Ltd",
+      "title": "Data Engineer",
+      "description": "Built sample pipelines.",
+      "location": "Sample City",
+      "start": "Jun 2019",
+      "end": "Feb 2023"
+    }
+  ],
+  "education": [
+    {
+      "school": "Example University",
+      "degree": "BSc, Computer Science",
+      "start": "2015",
+      "end": "2019"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Example Cloud Certificate",
+      "authority": "Example Authority",
+      "url": "https://example.com/",
+      "start": "Jan 2024"
+    }
+  ],
+  "skills": [
+    "Azure",
+    "Python",
+    "DevOps",
+    "SQL"
+  ]
+}

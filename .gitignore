@@ -1,0 +1,10 @@
+.venv/
+dist/
+preview/
+last-good/
+run-report.json
+__pycache__/
+.pytest_cache/
+.env
+*service-account*.json
+.DS_Store

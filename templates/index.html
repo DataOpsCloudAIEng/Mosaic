@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "tiles.html" as tiles %}
+{% block main %}
+{% if profile %}
+<section class="intro">
+  <h2>{{ profile.name }}</h2>
+  <p class="text">{{ profile.headline }}</p>
+  <p><a href="/professional.html">See my experience</a></p>
+</section>
+{% endif %}
+{{ tiles.grid(posts) }}
+{% endblock %}

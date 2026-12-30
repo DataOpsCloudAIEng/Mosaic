@@ -1,0 +1,106 @@
+# Tests, builds and deploys the site on every push to main, then checks the live site.
+# If the check fails, the last version that passed (git tag "last-good") is put back.
+# Needs: service connection "mosaic-azure", and pipeline variables
+# ALERT_EMAIL and BUDGET_START_DATE (see README).
+trigger:
+  branches:
+    include: [main]
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  resourceGroup: rg-mosaic
+  siteName: mosaic
+  hasLastGood: false
+  needsRollback: false
+
+steps:
+  - checkout: self
+    persistCredentials: true
+    fetchDepth: 0
+    fetchTags: true
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.13"
+
+  - script: |
+      set -e
+      pip install -r requirements-dev.txt
+      python -m pytest -q
+      python -m mosaic.build
+      python -m mosaic.verifier
+    displayName: Test, build and check
+
+  - script: |
+      set -e
+      if ! good=$(git rev-parse --verify --quiet "refs/tags/last-good^{commit}"); then
+        echo "No earlier version to fall back to yet"
+        exit 0
+      fi
+      git worktree add --detach "$(Agent.TempDirectory)/last-good" "$good"
+      cd "$(Agent.TempDirectory)/last-good"
+      BUILD_SOURCEVERSION="$good" python -m mosaic.build
+      cp -R dist "$(Build.SourcesDirectory)/last-good"
+      echo "##vso[task.setvariable variable=lastGoodVersion]$good"
+      echo "##vso[task.setvariable variable=hasLastGood]true"
+    displayName: Prepare the last good version
+    continueOnError: true
+
+  - task: AzureCLI@2
+    displayName: Deploy Azure resources
+    retryCountOnTaskFailure: 2
+    inputs:
+      azureSubscription: mosaic-azure
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -e
+        az deployment group create \
+          --resource-group "$(resourceGroup)" \
+          --template-file infra/main.bicep \
+          --parameters siteName="$(siteName)" alertEmail="$(ALERT_EMAIL)" budgetStartDate="$(BUDGET_START_DATE)" \
+          --output none
+        token=$(az staticwebapp secrets list --name "$(siteName)" --resource-group "$(resourceGroup)" --query properties.apiKey -o tsv)
+        echo "##vso[task.setvariable variable=deployToken;issecret=true]$token"
+        host=$(az staticwebapp show --name "$(siteName)" --resource-group "$(resourceGroup)" --query defaultHostname -o tsv)
+        echo "##vso[task.setvariable variable=siteUrl]https://$host"
+
+  - task: AzureStaticWebApp@0
+    displayName: Deploy website
+    retryCountOnTaskFailure: 2
+    inputs:
+      app_location: dist
+      output_location: ""
+      skip_app_build: true
+      azure_static_web_apps_api_token: $(deployToken)
+
+  - script: |
+      if python -m mosaic.verifier --url "$(siteUrl)" --version "$(Build.SourceVersion)"; then
+        exit 0
+      fi
+      echo "##vso[task.setvariable variable=needsRollback]$(hasLastGood)"
+      exit 1
+    displayName: Check the live site
+
+  - script: |
+      git tag --force last-good "$(Build.SourceVersion)"
+      git push --force origin refs/tags/last-good
+    displayName: Remember this version as good
+
+  # The run still ends as failed after a rollback, so you hear about it.
+  - task: AzureStaticWebApp@0
+    displayName: Roll back to the last good version
+    condition: and(failed(), eq(variables['needsRollback'], 'true'))
+    retryCountOnTaskFailure: 2
+    inputs:
+      app_location: last-good
+      output_location: ""
+      skip_app_build: true
+      azure_static_web_apps_api_token: $(deployToken)
+
+  - script: python -m mosaic.verifier --url "$(siteUrl)" --version "$(lastGoodVersion)"
+    displayName: Check the rolled-back site
+    condition: and(failed(), eq(variables['needsRollback'], 'true'))

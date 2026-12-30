@@ -1,0 +1,65 @@
+# Runs the agents once a day and commits new content to main.
+# That push starts azure-pipelines.yml, which deploys the site. Setup: see README.
+trigger: none
+pr: none
+
+schedules:
+  - cron: "30 1 * * *" # 07:00 India time
+    displayName: Daily update
+    branches:
+      include: [main]
+    always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    persistCredentials: true
+    fetchDepth: 0
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.13"
+
+  # The file must exist in the Library. A failed download is not fatal, so the other agents still run.
+  - task: DownloadSecureFile@1
+    name: googleKey
+    continueOnError: true
+    inputs:
+      secureFile: google-service-account.json
+
+  - script: pip install -r requirements-dev.txt
+    displayName: Install
+
+  - script: python -m mosaic.daily
+    displayName: Run the agents
+    env:
+      SITE_URL: $(SITE_URL)
+      GOOGLE_KEY_FILE: $(googleKey.secureFilePath)
+      DRIVE_FOLDER_ID: $(DRIVE_FOLDER_ID)
+      GEMINI_API_KEY: $(GEMINI_API_KEY)
+
+  - script: |
+      set -e
+      git config user.name "Mosaic agent"
+      git config user.email "agent@mosaic.invalid"
+      git add content
+      if git diff --cached --quiet; then
+        echo "Nothing new today"
+      else
+        git commit -m "Add new content"
+        git pull --rebase origin main
+        git push origin HEAD:main
+      fi
+    displayName: Save new content
+    condition: and(succeeded(), eq(variables['publish'], 'true'))
+
+  # Always last, whatever happened above. Fails the run if anything needs attention.
+  - script: python -m mosaic.healer
+    displayName: Healer
+    condition: always()
+    env:
+      GITHUB_REPO: $(Build.Repository.Name)
+      GITHUB_TOKEN: $(GITHUB_TOKEN)
+      GEMINI_API_KEY: $(GEMINI_API_KEY)

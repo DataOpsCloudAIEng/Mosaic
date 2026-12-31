@@ -54,5 +54,14 @@ class Drive:
         return response.content.decode("utf-8-sig", errors="replace")
 
 
+def files_in(drive: Drive, folder_id: str, depth: int = 3) -> Iterator[dict]:
+    """All files in a folder, including those in folders inside it."""
+    for file in drive.children(folder_id):
+        if file["mimeType"] != FOLDER:
+            yield file
+        elif depth > 1:
+            yield from files_in(drive, file["id"], depth - 1)
+
+
 def created(file: dict) -> datetime:
     return datetime.fromisoformat(file["createdTime"])

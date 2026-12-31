@@ -1,4 +1,4 @@
-"""Healer agent: python -m mosaic.healer, after the daily run.
+"""Healer agent: python -m mosaic.healer, as the last step of the daily run.
 
 - Keeps one GitHub issue listing current problems, and closes it when all is well.
 - For a bug in the code, asks the AI for a fix, tests it, and opens a pull request.
@@ -20,13 +20,12 @@ from pathlib import Path
 import requests
 
 from mosaic import gemini
-from mosaic.daily import REPORT
 from mosaic.github import GitHub, connect
-from mosaic.health import BUG, OWNER, ROOT, TEMPORARY, Problem
+from mosaic.health import BUG, OWNER, REPORT, ROOT, TEMPORARY, Problem, load_report
 
 LABEL = "mosaic-health"
 TITLE = "Mosaic needs attention"
-PROTECTED = {"mosaic/healer.py", "mosaic/health.py", "mosaic/github.py"}  # the Healer can't loosen its own rules
+PROTECTED = {"mosaic/healer.py", "mosaic/health.py", "mosaic/github.py", "mosaic/watchdog.py"}  # the Healer can't loosen its own rules
 MAX_FILES, MAX_EDITS, MAX_NEW_TEXT = 3, 5, 8000
 TEST_TIMEOUT = 300
 NEEDED_FOR_TESTS = ("mosaic", "templates", "static", "samples", "tests", "site.json")
@@ -215,13 +214,6 @@ def update_issue(github: GitHub, problems: list[Problem], outcomes: dict[str, st
         github.call("PATCH", f"/issues/{issues[0]['number']}", json={"body": body})
 
 
-def load_report(path: Path) -> list[Problem]:
-    try:
-        return [Problem(**item) for item in json.loads(path.read_text(encoding="utf-8"))]
-    except (OSError, ValueError, TypeError):
-        return [Problem("daily run", OWNER, "stopped before finishing; see the log in Azure DevOps")]
-
-
 def heal(github: GitHub | None, problems: list[Problem]) -> None:
     if not github:
         print("GitHub is not connected yet, so problems are only listed here")
@@ -238,7 +230,7 @@ def heal(github: GitHub | None, problems: list[Problem]) -> None:
 
 
 def main() -> None:
-    problems = load_report(REPORT)
+    problems, _ = load_report(REPORT)
     for problem in problems:
         print(f"{problem.kind}: {problem.agent}: {problem.message}")
     try:

@@ -55,6 +55,15 @@ steps:
     displayName: Save new content
     condition: and(succeeded(), eq(variables['publish'], 'true'))
 
+  # Explains every folder on this run's summary page, and reports in for the Watchdog.
+  - script: python -m mosaic.inspector
+    displayName: Inspector
+    condition: always()
+    env:
+      SITE_URL: $(SITE_URL)
+      GITHUB_REPO: $(Build.Repository.Name)
+      GITHUB_TOKEN: $(GITHUB_TOKEN)
+
   # Always last, whatever happened above. Fails the run if anything needs attention.
   - script: python -m mosaic.healer
     displayName: Healer

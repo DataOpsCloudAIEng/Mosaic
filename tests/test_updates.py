@@ -226,14 +226,16 @@ def test_drive_run_isolates_failures_and_never_publishes_twice(tmp_path, capsys)
             "Secret plan": [drive_file("a.jpg")],
             "Goa personal": [drive_file("../../escape.jpg"), drive_file("note.txt", "Lovely.")],
             "Pune personal": [drive_file("a.jpg"), drive_file("note.txt", "not this one #NoSite")],
-            "Delhi personal": [drive_file("a.jpg", added="2026-12-29T23:30:00.000Z")],
+            "Delhi personal": [drive_file("a.jpg", added="2026-12-29T23:55:00.000Z")],
             "Empty": [],
         },
         photo,
     )
     content = tmp_path / "content"
-    problems = agent.run_drive(drive, "root", content, NOW)
+    statuses = {}
+    problems = agent.run_drive(drive, "root", content, NOW, statuses)
     assert [problem.kind for problem in problems] == ["owner"]
+    assert [status.state for status in statuses.values()] == ["problem", "published", "held", "settling", "empty"]
     [post] = (content / "posts").iterdir()
     assert post.name.startswith("goa-")
     output = "".join(capsys.readouterr()) + str(problems)
@@ -255,3 +257,23 @@ def test_changed_folder_is_updated_and_nosite_removes_it(tmp_path):
     drive.folders["Goa personal"][1] = drive_file("n.txt", "#nosite", changed="2026-12-21T10:00:00.000Z")
     assert agent.run_drive(drive, "root", content, NOW) == []
     assert not list((content / "posts").iterdir()) and not list((content / "media").iterdir())
+
+
+def test_photos_in_an_inner_folder_are_found_and_loose_files_reported(tmp_path):
+    drive = FakeDrive({"Goa personal": [{**drive_file("inner"), "mimeType": FOLDER}], "inner": [drive_file("a.jpg")]},
+                      save(scene(1), tmp_path / "p.jpg"))
+    root = list(drive.children("root"))[:1] + [drive_file("loose.jpg")]
+    children = drive.children
+    drive.children = lambda folder_id: iter(root) if folder_id == "root" else children(folder_id)
+    [problem] = agent.run_drive(drive, "root", tmp_path / "content", NOW)
+    assert "directly in the shared folder" in problem.message
+    assert len(list((tmp_path / "content/posts").iterdir())) == 1
+
+
+def test_a_long_ai_outage_asks_you_to_choose(tmp_path, monkeypatch):
+    use_replies(monkeypatch, *[Reply(503)] * 6)
+    plain = agent.parse_folder_name("Team day", "k")
+    with pytest.raises(agent.NotYet):
+        agent.publish(plain, [], "note", NOW - timedelta(days=1), tmp_path, NOW)
+    with pytest.raises(agent.FolderError):
+        agent.publish(plain, [], "note", NOW - timedelta(days=4), tmp_path, NOW)

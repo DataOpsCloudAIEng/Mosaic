@@ -23,8 +23,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from mosaic.config import setting
-from mosaic.health import OWNER, ROOT, Problem
-from mosaic.updates.drive import FOLDER, Drive, created
+from mosaic.health import OWNER, ROOT, Problem, Status
+from mosaic.updates.drive import FOLDER, Drive, created, files_in
 
 # file: (section, {column: our name}, columns that must exist)
 FILES = {
@@ -150,7 +150,7 @@ def newest_export(drive: Drive, root_id: str) -> tuple[dict[str, bytes], datetim
         if folder["mimeType"] != FOLDER:
             continue
         loose = {}
-        for file in sorted(drive.children(folder["id"]), key=created):
+        for file in sorted(files_in(drive, folder["id"]), key=created):
             name = file["name"].lower()
             if name.endswith(".zip"):
                 downloads.append((created(file), file, None))
@@ -169,25 +169,35 @@ def newest_export(drive: Drive, root_id: str) -> tuple[dict[str, bytes], datetim
         return read_archive(path), added
 
 
-def run(content: Path, now: datetime) -> list[Problem]:
+def run(content: Path, statuses: dict[str, Status]) -> list[Problem]:
     key_file, root_id = setting("GOOGLE_KEY_FILE"), setting("DRIVE_FOLDER_ID")
     if not root_id:
         print("  not connected yet; skipped")
         return []
     if not key_file or not Path(key_file).is_file():
         return [Problem("profile", OWNER, "the Google key file is missing from Azure DevOps")]
-    return run_drive(Drive(Path(key_file)), root_id, content)
+    return run_drive(Drive(Path(key_file)), root_id, content, statuses)
 
 
-def run_drive(drive: Drive, root_id: str, content: Path) -> list[Problem]:
+def run_drive(
+    drive: Drive, root_id: str, content: Path, statuses: dict[str, Status] | None = None
+) -> list[Problem]:
+    statuses = {} if statuses is None else statuses
+
+    def note(state: str, message: str) -> None:
+        statuses["profile"] = Status("profile", "LinkedIn profile", state, message)
+
     try:
         found = newest_export(drive, root_id)
         if not found:
+            note("missing", "no LinkedIn download in Drive")
             print("  no LinkedIn download in Drive; the current profile stays")
             return []
         save(parse_export(*found), content)
     except ExportError as error:
+        note("problem", str(error))
         return [Problem("profile", OWNER, str(error))]
+    note("published", f"from the download added on {found[1]:%d %b %Y}")
     print("  profile is up to date with the latest download")
     return []
 

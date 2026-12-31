@@ -17,13 +17,14 @@ from pathlib import Path
 
 from mosaic import gemini
 from mosaic.config import setting
-from mosaic.health import OWNER, ROOT, Problem, from_exception
-from mosaic.updates.drive import DOCUMENT, FOLDER, PROFILE_FILES, Drive, created
+from mosaic.health import OWNER, ROOT, Problem, Status, from_exception
+from mosaic.updates.drive import DOCUMENT, FOLDER, PROFILE_FILES, Drive, created, files_in
 from mosaic.updates.photos import EXTENSIONS, choose, read_photo, save_for_web
 from mosaic.updates.story import SECTIONS, choose_section, section_in, write_story
 
 QUIET_PERIOD = timedelta(days=7)  # personal updates: don't reveal that you are away from home
-UPLOAD_SETTLE = timedelta(hours=1)  # the folder may still be uploading
+UPLOAD_SETTLE = timedelta(minutes=10)  # the folder may still be uploading
+AI_PATIENCE = timedelta(days=3)  # after this, ask you to choose the section
 MAX_PHOTOS = 200
 MAX_NOTE = 20_000  # characters
 TEXT_FILES = {".txt", ".md"}
@@ -36,6 +37,10 @@ class FolderError(Exception):
 
 class NotYet(Exception):
     """Nothing is wrong; there is nothing to publish now."""
+
+    def __init__(self, message: str, state: str = "waiting"):
+        super().__init__(message)
+        self.state = state  # one of the states the Inspector explains
 
 
 @dataclass(frozen=True)
@@ -83,7 +88,7 @@ def decide_section(update: Update, note: str, current: str | None) -> str:
             if chosen := choose_section(update.title, note):
                 return chosen
         except gemini.AIError as error:
-            raise NotYet(f"the AI could not sort it today ({error})") from error
+            raise NotYet(f"the AI could not sort it today ({error})", "ai") from error
     raise FolderError('unclear if this is professional or personal; add one of those words to the folder name')
 
 
@@ -117,7 +122,12 @@ def publish(
     photos = read_photos(files)
     if not photos and not note:
         raise FolderError("nothing to publish; add a note, or photos at least 800 pixels on the long side")
-    section = decide_section(update, note, (current or {}).get("section"))
+    try:
+        section = decide_section(update, note, (current or {}).get("section"))
+    except NotYet as reason:
+        if now < added + AI_PATIENCE:
+            raise
+        raise FolderError("the AI keeps failing to sort it; add professional or personal to the folder name") from reason
     last = max((photo.taken for photo in photos), default=added)
     if wait and section == "personal" and now < last + QUIET_PERIOD:
         raise NotYet(f"personal, so waiting until {(last + QUIET_PERIOD).date()}")
@@ -180,15 +190,15 @@ def unpublish(post: dict, content: Path) -> None:
 
 
 def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime) -> None:
-    children = sorted(drive.children(folder["id"]), key=lambda file: file["name"])
+    children = sorted(files_in(drive, folder["id"]), key=lambda file: file["name"])
     photos = [file for file in children if Path(file["name"]).suffix.lower() in EXTENSIONS]
     texts = [file for file in children if is_text(file)]
     ignored = len(children) - len(photos) - len(texts) - sum(is_profile_file(file["name"]) for file in children)
     if not photos and not texts:
         if children and not ignored:
-            raise NotYet("only holds a LinkedIn download, which the Profile agent handles")
+            raise NotYet("only holds a LinkedIn download, which the Profile agent handles", "download")
         if not children:
-            raise NotYet("the folder is empty")
+            raise NotYet("the folder is empty", "empty")
         raise FolderError("nothing usable; add photos (JPG, PNG, HEIC) or a note (Google Doc or .txt)")
     if len(photos) > MAX_PHOTOS:
         raise FolderError(f"{len(photos)} photos is too many; keep it to {MAX_PHOTOS}")
@@ -200,15 +210,15 @@ def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime)
     details = "\n".join([folder["name"], *sorted(f"{file['id']} {file['modifiedTime']}" for file in photos + texts)])
     version = hashlib.sha256(details.encode()).hexdigest()[:16]
     if current and current.get("version") == version:
-        raise NotYet("already published")
+        raise NotYet("already published", "published")
     added = max(map(created, photos + texts))
     if now < added + UPLOAD_SETTLE:
-        raise NotYet("files were added in the last hour")
+        raise NotYet("files were added in the last 10 minutes", "settling")
     note = "\n\n".join(drive.read_text(file).strip() for file in texts).replace("\r\n", "\n").strip()
     if OPT_OUT in note.lower():
         if current:
             unpublish(current, content)
-        raise NotYet(f"kept off the site by {OPT_OUT}")
+        raise NotYet(f"kept off the site by {OPT_OUT}", "held")
     if len(note) > MAX_NOTE:
         raise FolderError(f"the notes are too long; keep them under {MAX_NOTE:,} characters")
     update = parse_folder_name(folder["name"], key)
@@ -222,34 +232,49 @@ def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime)
         publish(update, files, note, added, content, now, version, current)
 
 
-def run_drive(drive: Drive, root_id: str, content: Path, now: datetime) -> list[Problem]:
+def run_drive(
+    drive: Drive, root_id: str, content: Path, now: datetime, statuses: dict[str, Status] | None = None
+) -> list[Problem]:
     """Handle every folder. One bad folder never blocks the others."""
-    problems = []
-    folders = [file for file in drive.children(root_id) if file["mimeType"] == FOLDER]
+    problems, statuses = [], {} if statuses is None else statuses
+    children = list(drive.children(root_id))
+    folders = [file for file in children if file["mimeType"] == FOLDER]
+    if len(folders) < len(children):
+        message = "files are directly in the shared folder; put them in a folder of their own"
+        problems.append(Problem("updates", OWNER, message))
+        statuses["loose files"] = Status("updates", "Files outside any folder", "problem", message)
     folders.sort(key=created)
     print(f"  {len(folders)} folder(s) found")
     for number, folder in enumerate(folders, 1):
         # Logs and reports may be public, so refer to unpublished folders by number only.
         subject = f"folder {number} of {len(folders)} (oldest first)"
+
+        def note(state: str, message: str, folder: dict = folder) -> None:
+            statuses[folder["id"]] = Status("updates", folder["name"], state, message)
+
         try:
             publish_from_drive(drive, folder, content, now)
+            note("published", "new or changed in this run")
         except NotYet as reason:
+            note(reason.state, str(reason))
             print(f"  {subject} skipped: {reason}")
         except FolderError as error:
+            note("problem", str(error))
             problems.append(Problem("updates", OWNER, f"{subject}: {error}"))
         except Exception as error:
             problems.append(from_exception("updates", error, subject))
+            note("problem", problems[-1].message)
     return problems
 
 
-def run(content: Path, now: datetime) -> list[Problem]:
+def run(content: Path, now: datetime, statuses: dict[str, Status]) -> list[Problem]:
     key_file, root_id = setting("GOOGLE_KEY_FILE"), setting("DRIVE_FOLDER_ID")
     if not root_id:
         print("  not connected yet; skipped")
         return []
     if not key_file or not Path(key_file).is_file():
         return [Problem("updates", OWNER, "the Google key file is missing from Azure DevOps")]
-    return run_drive(Drive(Path(key_file)), root_id, content, now)
+    return run_drive(Drive(Path(key_file)), root_id, content, now, statuses)
 
 
 def preview(folder: Path, now: datetime) -> None:

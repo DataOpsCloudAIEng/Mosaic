@@ -1,24 +1,21 @@
 """The daily run: python -m mosaic.daily
 
 Runs every agent, retries temporary failures once, checks the result, and writes
-run-report.json for the Healer. A failing agent never stops the others.
+run-report.json for the Inspector and the Healer. A failing agent never stops the others.
 """
 
-import json
 import subprocess
 import time
 from collections.abc import Callable
-from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
 from mosaic import linkedin_profile, verifier
 from mosaic.build import build
 from mosaic.config import setting
-from mosaic.health import BUG, OWNER, ROOT, TEMPORARY, Problem, from_exception
+from mosaic.health import BUG, OWNER, REPORT, ROOT, TEMPORARY, Problem, Status, from_exception, save_report
 from mosaic.updates import agent as updates
 
-REPORT = ROOT / "run-report.json"
 RETRY_WAIT = 60
 DEPLOY_TIME = 3600  # seconds a new commit gets to reach the live site
 
@@ -38,6 +35,20 @@ def run_agent(name: str, action: Callable[[], list[Problem]]) -> list[Problem]:
         break
     for problem in problems:
         print(f"  {problem.kind}: {problem.message}")
+    return problems
+
+
+def run_updates(content: Path, statuses: dict[str, Status]) -> list[Problem]:
+    """Run the Updates agent, and again a little later if you were still adding files."""
+
+    def action() -> list[Problem]:
+        return updates.run(content, datetime.now(timezone.utc), statuses)
+
+    problems = run_agent("updates", action)
+    if any(status.state == "settling" for status in statuses.values()):
+        print("  files were just added; waiting for the upload to finish", flush=True)
+        time.sleep(updates.UPLOAD_SETTLE.total_seconds())
+        problems = run_agent("updates", action)
     return problems
 
 
@@ -64,14 +75,15 @@ def check_new_site(content: Path, dist: Path) -> tuple[list[Problem], bool]:
 
 
 def main() -> None:
-    now, content = datetime.now(timezone.utc), ROOT / "content"
+    content = ROOT / "content"
+    statuses: dict[str, Status] = {}
     problems = run_agent("live site", check_live_site)
-    problems += run_agent("profile", lambda: linkedin_profile.run(content, now))
-    problems += run_agent("updates", lambda: updates.run(content, now))
+    problems += run_agent("profile", lambda: linkedin_profile.run(content, statuses))
+    problems += run_updates(content, statuses)
     found, publish = check_new_site(content, ROOT / "dist")
     for problem in found:
         print(f"{problem.agent}: {problem.message}")
-    REPORT.write_text(json.dumps([asdict(problem) for problem in problems + found], indent=2), encoding="utf-8")
+    save_report(REPORT, problems + found, list(statuses.values()))
     print("Safe to publish" if publish else "NOT publishing: the new site failed its checks")
     print(f"##vso[task.setvariable variable=publish]{str(publish).lower()}")
 

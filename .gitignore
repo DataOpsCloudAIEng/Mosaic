@@ -3,6 +3,7 @@ dist/
 preview/
 last-good/
 run-report.json
+run-summary.md
 __pycache__/
 .pytest_cache/
 .env

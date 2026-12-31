@@ -3,15 +3,15 @@ import io
 import json
 import os
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
 
-from mosaic import daily, gemini, healer, linkedin_profile, verifier
+from mosaic import daily, gemini, healer, inspector, linkedin_profile, verifier, watchdog
 from mosaic.build import ROOT, build
 from mosaic.config import setting
-from mosaic.health import BUG, OWNER, TEMPORARY, Problem, from_exception
+from mosaic.health import BUG, OWNER, TEMPORARY, Problem, Status, from_exception, load_report, save_report
 from mosaic.updates import agent as updates
 from mosaic.updates.drive import FOLDER
 
@@ -274,7 +274,7 @@ def test_healer_closes_the_issue_when_healthy():
 
 
 def test_missing_report_means_the_run_crashed(tmp_path):
-    assert "stopped before finishing" in healer.load_report(tmp_path / "none.json")[0].message
+    assert "stopped before finishing" in load_report(tmp_path / "none.json")[0][0].message
 
 
 @pytest.mark.skipif("MOSAIC_NESTED" in os.environ, reason="this test runs the tests, so don't nest it")
@@ -282,3 +282,92 @@ def test_fixes_are_really_tested():
     source = (ROOT / "mosaic/build.py").read_text()
     assert healer.passes_tests({"mosaic/build.py": source})
     assert not healer.passes_tests({"mosaic/build.py": source.replace("def build(", "def broken(")})
+
+
+# Inspector and Watchdog
+
+STATUSES = [
+    Status("updates", "Secret | [trip](x)", "waiting", "personal, so waiting until 2027-01-09"),
+    Status("updates", "Talk", "published"),
+    Status("profile", "LinkedIn profile", "missing", "none"),
+]
+
+
+def test_every_state_the_agents_use_is_explained():
+    import re
+
+    code = "".join((ROOT / "mosaic" / name).read_text() for name in ("updates/agent.py", "linkedin_profile.py"))
+    used = set(re.findall(r'note\("(\w+)"', code)) | set(re.findall(r'NotYet\([^\n]*, "(\w+)"\)', code)) | {"waiting"}
+    assert {"published", "settling", "ai", "held", "empty", "download", "problem", "missing"} <= used
+    assert used <= inspector.MEANING.keys()
+
+
+def test_names_and_dates_stay_out_of_the_public_status():
+    private = inspector.private_summary([], STATUSES)
+    public = inspector.public_status([], STATUSES, "https://site.example", NOW)
+    assert "Secret \\| \\[trip\\]" in private and "2027-01-09" in private
+    assert not any(word in public for word in ("Secret", "Talk", "2027-01-09", "aiting", "away"))
+    assert "1 of 2" in public
+
+
+def test_report_survives_a_round_trip(tmp_path):
+    save_report(tmp_path / "r.json", [BUGGY], STATUSES)
+    assert load_report(tmp_path / "r.json") == ([BUGGY], STATUSES)
+
+
+def test_status_issue_is_reused():
+    github = FakeGitHub()
+    inspector.update_status_issue(github, "x")
+    assert github.sent("POST", "/issues")
+    github = FakeGitHub([{"number": 3}])
+    inspector.update_status_issue(github, "x")
+    assert github.sent("PATCH", "/issues/3") and not github.sent("POST", "/issues")
+
+
+def watch(monkeypatch, body, site_problems=()):
+    monkeypatch.setattr(verifier, "check_live", lambda url: list(site_problems))
+    return watchdog.find_problems(FakeGitHub([{"number": 1, "body": body}]), NOW)
+
+
+def test_watchdog_notices_silence_and_a_broken_site(monkeypatch):
+    fresh = inspector.public_status([], [], "https://site.example", NOW - timedelta(hours=3))
+    old = inspector.public_status([], [], "https://site.example", NOW - timedelta(hours=40))
+    assert watch(monkeypatch, fresh) == []
+    assert "last reported on 28 Dec 2026" in watch(monkeypatch, old)[0]
+    assert watch(monkeypatch, fresh, ["/: HTTP 500"]) == ["Live site: /: HTTP 500"]
+    assert "has not reported in" in watch(monkeypatch, "edited by hand")[0]
+    assert "has not reported in" in watchdog.find_problems(FakeGitHub(), NOW)[0]
+
+
+def test_watchdog_opens_one_issue_and_closes_it():
+    github = FakeGitHub()
+    watchdog.report(github, ["down"])
+    [issue] = github.sent("POST", "/issues")
+    again = FakeGitHub([{"number": 1, "body": issue["body"]}])
+    watchdog.report(again, ["down"])
+    assert again.calls == []
+    watchdog.report(again, [])
+    assert again.closed == [1]
+
+
+def test_paused_watchdog_is_reported(monkeypatch):
+    reply = requests.Response()
+    reply.status_code, reply._content = 200, b'{"state": "disabled_inactivity"}'
+    monkeypatch.setattr(inspector.requests, "get", lambda *_, **__: reply)
+    assert inspector.check_watchdog("a/b")[0].kind == OWNER
+    reply._content = b'{"state": "active"}'
+    assert inspector.check_watchdog("a/b") == []
+
+
+def test_fresh_uploads_are_picked_up_in_the_same_run(tmp_path, monkeypatch):
+    waits, states = [], ["settling", "published"]
+
+    def fake_run(content, now, statuses):
+        statuses["f"] = Status("updates", "f", states.pop(0))
+        return []
+
+    monkeypatch.setattr(daily.updates, "run", fake_run)
+    monkeypatch.setattr(daily.time, "sleep", waits.append)
+    statuses = {}
+    assert daily.run_updates(tmp_path, statuses) == []
+    assert waits == [600] and statuses["f"].state == "published"

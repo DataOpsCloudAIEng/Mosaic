@@ -10,7 +10,9 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |
 | Updates | Turns each Google Drive folder into a professional or personal update | `mosaic/updates/` |
 | Verifier | Checks the site before and after it goes live | `mosaic/verifier.py` |
+| Inspector | Explains what happened to every folder | `mosaic/inspector.py` |
 | Healer | Reports problems and suggests code fixes | `mosaic/healer.py` |
+| Watchdog | Raises the alarm if the daily run or the site stops | `mosaic/watchdog.py` |
 
 `azure-pipelines-daily.yml` runs the agents every morning (`mosaic/daily.py`) and commits new content.
 That push starts `azure-pipelines.yml`, which deploys the site.
@@ -21,12 +23,23 @@ That push starts `azure-pipelines.yml`, which deploys the site.
 |---|---|
 | A service is briefly down | Retried within the run, then again the next day |
 | One folder or agent fails | The others carry on |
-| The AI is unavailable | Your own words are published |
+| The AI is unavailable | Your own words are published; after 3 days you are asked to sort the folder yourself |
+| You were still adding files | The run waits 10 minutes and looks again |
+| Photos are in a folder inside the folder | They are found anyway |
+| The daily run itself stops | The Watchdog opens a GitHub issue within about 36 hours |
 | The new site fails its checks | It isn't published |
 | The live site fails its checks after a deployment | The last good version is put back |
 | A bug in the code | The Healer suggests a tested fix as a pull request, **which you review and merge** |
 
 Whatever is left is listed in one GitHub issue, "Mosaic needs attention", which closes once the problem is gone.
+
+### Why isn't my update on the site?
+
+Open the latest daily run in Azure DevOps. Its summary page lists every folder, its status and what to do.
+The open GitHub issue "Mosaic status" shows totals only, because anyone can read it.
+
+The Watchdog runs on GitHub Actions, separately from Azure DevOps. GitHub pauses it after 60 days without any
+commit; the Inspector tells you if that happens.
 
 ## Preview locally
 

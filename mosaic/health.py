@@ -1,13 +1,15 @@
 """How agents report problems. Reports may become public, so they hold no private content."""
 
+import json
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import requests
 from google.auth.exceptions import GoogleAuthError
 
 ROOT = Path(__file__).resolve().parent.parent
+REPORT = ROOT / "run-report.json"
 
 OWNER = "owner"  # you need to fix something, such as a form or a key
 TEMPORARY = "temporary"  # likely to pass by itself
@@ -24,6 +26,29 @@ class Problem:
     message: str
     trace: str = ""
     files: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Status:
+    """What happened to one item. The name and message are private: never put them on GitHub."""
+
+    agent: str
+    name: str
+    state: str
+    message: str = ""
+
+
+def save_report(path: Path, problems: list[Problem], statuses: list[Status]) -> None:
+    report = {"problems": [asdict(p) for p in problems], "statuses": [asdict(s) for s in statuses]}
+    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def load_report(path: Path) -> tuple[list[Problem], list[Status]]:
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        return [Problem(**item) for item in report["problems"]], [Status(**item) for item in report["statuses"]]
+    except (OSError, ValueError, TypeError, KeyError):
+        return [Problem("daily run", OWNER, "stopped before finishing; see the log in Azure DevOps")], []
 
 
 def from_exception(agent: str, error: Exception, subject: str = "") -> Problem:

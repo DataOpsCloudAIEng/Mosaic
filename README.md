@@ -9,6 +9,8 @@ For the full explanation of the design, see [docs/how-it-works.md](docs/how-it-w
 
 ![Mosaic architecture](docs/architecture.svg)
 
+For where everything runs and how it is configured, see the [technical view](docs/technical.svg).
+
 | Agent | What it does | Code |
 |---|---|---|
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |

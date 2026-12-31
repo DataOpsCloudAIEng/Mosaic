@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 1073" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="title">Mosaic: technical view</title>
+  <desc id="desc">Where the code is stored, where each pipeline runs, which variables and secrets it uses, which services it calls, and which Azure resources the site is deployed to.</desc>
+  <style>
+    .h { font-size: 15px; font-weight: 700; fill: #1c2430; }
+    .k { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; fill: #2f5d73; }
+    .m { font-size: 11.5px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: #1c2430; white-space: pre; }
+    .dim { fill: #4a5563; }
+    .l { font-size: 11px; fill: #33414f; }
+    .flow { stroke: #33414f; stroke-width: 1.6; fill: none; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#33414f"/></marker></defs>
+  <rect width="1430" height="1073" rx="12" fill="#fbfaf7"/>
+  <text x="30" y="46" font-size="24" font-weight="700" fill="#1c2430">Mosaic: technical view</text>
+  <text x="30" y="70" font-size="13" fill="#4a5563">Where the code lives, where it runs, what it is configured with, and where it is deployed. Names are the ones used in the repository.</text>
+  <rect x="30" y="92" width="380" height="358" rx="8" fill="#f3f0fa" stroke="#6e5aa8" stroke-width="1.5"/>
+  <text x="46" y="118" class="h">GitHub · repository</text>
+  <text x="46" y="136" class="m dim">public · code, content and history in one place</text>
+  <text x="46" y="161" class="k">STORED HERE</text>
+  <text x="46" y="178" class="m">mosaic/ templates/ static/ tests/ infra/ docs/</text>
+  <text x="46" y="195" class="m">azure-pipelines.yml  azure-pipelines-daily.yml</text>
+  <text x="46" y="212" class="m">content/posts/*.json   content/media/*.jpg</text>
+  <text x="46" y="229" class="m">content/profile.json  summaries.json  quote.json</text>
+  <text x="46" y="252" class="k">GIT</text>
+  <text x="46" y="269" class="m">branch main       code and content, every change</text>
+  <text x="46" y="286" class="m">tag last-good     last deployment that passed</text>
+  <text x="46" y="303" class="m">branch healer/*   fixes offered as pull requests</text>
+  <text x="46" y="326" class="k">ISSUE LABELS</text>
+  <text x="46" y="343" class="m">mosaic-status     heartbeat from the Inspector</text>
+  <text x="46" y="360" class="m">mosaic-health     problems from the Healer</text>
+  <text x="46" y="377" class="m">mosaic-watchdog   alerts from the Watchdog</text>
+  <rect x="470" y="92" width="930" height="374" rx="10" fill="#eef4f7" stroke="#7fa3b5" stroke-width="1.5"/>
+  <text x="486" y="115" class="h">Azure DevOps · Pipelines</text>
+  <text x="1384" y="115" class="m dim" text-anchor="end">Microsoft-hosted agent: ubuntu-latest · Python 3.13 · free tier, one job at a time</text>
+  <rect x="486" y="128" width="446" height="324" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="502" y="154" class="h">Daily pipeline</text>
+  <text x="502" y="172" class="m dim">azure-pipelines-daily.yml</text>
+  <text x="502" y="197" class="k">TRIGGERS</text>
+  <text x="502" y="214" class="m">schedule: cron "30 1 * * *" UTC (07:00 India time)</text>
+  <text x="502" y="231" class="m">push to main, except content/ and docs/</text>
+  <text x="502" y="254" class="k">STEPS</text>
+  <text x="502" y="271" class="m">1  pip install -r requirements-dev.txt</text>
+  <text x="502" y="288" class="m">2  python -m mosaic.daily      agents, build, verify</text>
+  <text x="502" y="305" class="m">3  git push origin HEAD:main   content/ only, if verified</text>
+  <text x="502" y="322" class="m">4  python -m mosaic.inspector  run summary, status issue</text>
+  <text x="502" y="339" class="m">5  python -m mosaic.healer     problem issue, fix PRs</text>
+  <text x="502" y="362" class="k">VARIABLES</text>
+  <text x="502" y="379" class="m">SITE_URL   DRIVE_FOLDER_ID   GEMINI_MODEL (optional)</text>
+  <text x="502" y="402" class="k">SECRETS</text>
+  <text x="502" y="419" class="m">GEMINI_API_KEY   GITHUB_TOKEN (contents, issues, PRs)</text>
+  <text x="502" y="436" class="m">secure file google-service-account.json → GOOGLE_KEY_FILE</text>
+  <rect x="948" y="128" width="436" height="324" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="964" y="154" class="h">Deploy pipeline</text>
+  <text x="964" y="172" class="m dim">azure-pipelines.yml</text>
+  <text x="964" y="197" class="k">TRIGGER</text>
+  <text x="964" y="214" class="m">push to main, except docs/</text>
+  <text x="964" y="237" class="k">STEPS</text>
+  <text x="964" y="254" class="m">1  pytest · mosaic.build · mosaic.verifier</text>
+  <text x="964" y="271" class="m">2  az deployment group create   infra/main.bicep</text>
+  <text x="964" y="288" class="m">3  AzureStaticWebApp@0          uploads dist/</text>
+  <text x="964" y="305" class="m">4  mosaic.verifier --url        checks the live site</text>
+  <text x="964" y="322" class="m">5  pass: git tag last-good · fail: redeploy last-good</text>
+  <text x="964" y="345" class="k">VARIABLES</text>
+  <text x="964" y="362" class="m">ALERT_EMAIL   BUDGET_START_DATE</text>
+  <text x="964" y="379" class="m">resourceGroup = rg-mosaic   siteName = mosaic</text>
+  <text x="964" y="402" class="k">CONNECTION</text>
+  <text x="964" y="419" class="m">service connection mosaic-azure (Azure Resource Manager)</text>
+  <text x="964" y="436" class="m">limited to the resource group rg-mosaic</text>
+  <path class="flow" marker-end="url(#arrow)" d="M410 152H468"/>
+  <text x="440" y="144" class="l" text-anchor="middle">clone</text>
+  <path class="flow" marker-end="url(#arrow)" d="M470 192H412"/>
+  <text x="440" y="209" class="l" text-anchor="middle">git push</text>
+  <path class="flow" marker-end="url(#arrow)" d="M410 242H468"/>
+  <text x="440" y="234" class="l" text-anchor="middle">triggers</text>
+  <rect x="30" y="524" width="380" height="296" rx="8" fill="#f3f0fa" stroke="#6e5aa8" stroke-width="1.5"/>
+  <text x="46" y="550" class="h">GitHub Actions · Watchdog</text>
+  <text x="46" y="568" class="m dim">.github/workflows/watchdog.yml</text>
+  <text x="46" y="593" class="k">RUNS ON</text>
+  <text x="46" y="610" class="m">GitHub-hosted ubuntu-latest · Python 3.13</text>
+  <text x="46" y="633" class="k">TRIGGERS</text>
+  <text x="46" y="650" class="m">schedule: cron "17 4 * * *" UTC (09:47 India time)</text>
+  <text x="46" y="667" class="m">manual: Run workflow</text>
+  <text x="46" y="690" class="k">STEP</text>
+  <text x="46" y="707" class="m">python -m mosaic.watchdog</text>
+  <text x="46" y="730" class="k">ENVIRONMENT</text>
+  <text x="46" y="747" class="m">GITHUB_REPO</text>
+  <text x="46" y="764" class="m">GITHUB_TOKEN   built in, may only write issues</text>
+  <text x="46" y="787" class="k">CHECKS</text>
+  <text x="46" y="804" class="m">live site pages · age of the mosaic-status issue</text>
+  <path class="flow" marker-end="url(#arrow)" d="M220 522V452"/>
+  <text x="232" y="502" class="l" text-anchor="start">issues API</text>
+  <rect x="30" y="844" width="380" height="199" rx="8" fill="#ffffff" stroke="#33414f" stroke-width="1.5"/>
+  <text x="46" y="870" class="h">Your computer · local runs</text>
+  <text x="46" y="888" class="m dim">Makefile · mosaic/local.py · nothing is published</text>
+  <text x="46" y="913" class="k">COMMANDS</text>
+  <text x="46" y="930" class="m">make check   make demo   make preview   make drive</text>
+  <text x="46" y="953" class="k">SETTINGS IN .env (IGNORED BY GIT)</text>
+  <text x="46" y="970" class="m">GEMINI_API_KEY   GEMINI_MODEL</text>
+  <text x="46" y="987" class="m">GOOGLE_KEY_FILE  DRIVE_FOLDER_ID</text>
+  <text x="46" y="1010" class="k">OUTPUT</text>
+  <text x="46" y="1027" class="m">preview/ and dist/ only · http://127.0.0.1:8000</text>
+  <rect x="486" y="524" width="446" height="273" rx="8" fill="#fff6e5" stroke="#c08a2d" stroke-width="1.5"/>
+  <text x="502" y="550" class="h">Services the pipelines call</text>
+  <text x="502" y="568" class="m dim">HTTPS only · keys come from the variables above</text>
+  <text x="502" y="593" class="k">GOOGLE DRIVE API v3</text>
+  <text x="502" y="610" class="m">googleapis.com/drive/v3/files · scope drive.readonly</text>
+  <text x="502" y="627" class="m">service account, Viewer on the folder DRIVE_FOLDER_ID</text>
+  <text x="502" y="650" class="k">GEMINI API</text>
+  <text x="502" y="667" class="m">generativelanguage.googleapis.com/v1beta</text>
+  <text x="502" y="684" class="m">models/{GEMINI_MODEL}:generateContent · JSON output</text>
+  <text x="502" y="701" class="m">default model gemini-3.5-flash-lite · free tier</text>
+  <text x="502" y="724" class="k">WIKIQUOTE API</text>
+  <text x="502" y="741" class="m">en.wikiquote.org/w/api.php?action=parse · no key</text>
+  <text x="502" y="764" class="k">GITHUB REST API</text>
+  <text x="502" y="781" class="m">api.github.com/repos/{repo}: issues, pulls, contents</text>
+  <path class="flow" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M709 468V522"/>
+  <text x="721" y="502" class="l" text-anchor="start">HTTPS</text>
+  <rect x="948" y="524" width="436" height="210" rx="8" fill="#e9f6ee" stroke="#3d8a5f" stroke-width="1.5"/>
+  <text x="964" y="550" class="h">Azure · resource group rg-mosaic</text>
+  <text x="964" y="568" class="m dim">created from infra/main.bicep by the deploy pipeline</text>
+  <text x="964" y="593" class="k">STATIC WEB APP</text>
+  <text x="964" y="610" class="m">Microsoft.Web/staticSites   name mosaic   SKU Free</text>
+  <text x="964" y="627" class="m">region eastasia · https://&lt;name&gt;.azurestaticapps.net</text>
+  <text x="964" y="644" class="m">serves dist/: HTML, CSS, fonts, media, version.txt</text>
+  <text x="964" y="661" class="m">headers: static/staticwebapp.config.json (CSP)</text>
+  <text x="964" y="684" class="k">BUDGET ALERT</text>
+  <text x="964" y="701" class="m">Microsoft.Consumption/budgets   name mosaic-budget</text>
+  <text x="964" y="718" class="m">emails ALERT_EMAIL as soon as anything is charged</text>
+  <path class="flow" marker-end="url(#arrow)" d="M1166 468V522"/>
+  <text x="1178" y="502" class="l" text-anchor="start">deploys</text>
+  <rect x="948" y="790" width="436" height="50" rx="8" fill="#ffffff" stroke="#33414f" stroke-width="1.5"/>
+  <text x="1166" y="820" class="h" text-anchor="middle">Visitors · any browser, no JavaScript needed</text>
+  <path class="flow" marker-end="url(#arrow)" d="M1166 788V736"/>
+  <text x="1178" y="768" class="l" text-anchor="start">HTTPS</text>
+</svg>

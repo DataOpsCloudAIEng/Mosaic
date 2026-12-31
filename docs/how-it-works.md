@@ -22,6 +22,14 @@ on free tiers.
 
 ![Mosaic architecture](architecture.svg)
 
+## Technical view
+
+![Mosaic: technical view](technical.svg)
+
+This second diagram is for whoever maintains the project. It shows where the code and content are stored,
+where each pipeline runs and what starts it, the variables and secrets each one needs, the services they call,
+and the Azure resources the site is deployed to.
+
 There is no server and no database. The website is plain files (HTML, CSS and images) that are rebuilt from the
 `content/` folder in the repository. Git is the database: every change to the site is a commit, so it can be
 reviewed and undone.

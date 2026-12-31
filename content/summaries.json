@@ -1,0 +1,10 @@
+{
+  "professional": {
+    "text": "I am a Senior Data Engineer-AI having fun with data and delivering enterprise-grade data platforms and AI-enabled data solutions. I specialize in architecting lakehouse, data warehouse, and streaming solutions using Microsoft Azure and Databricks, while augmenting data platforms with RAG pipelines, multi-agent systems, and natural language interfaces.",
+    "version": "d6f4fd5be782269d"
+  },
+  "personal": {
+    "text": "Reflecting on my experiences during my Vietnam trip in December 2026.",
+    "version": "eebd8df8451e3f74"
+  }
+}

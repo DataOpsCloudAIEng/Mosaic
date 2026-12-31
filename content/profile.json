@@ -1,0 +1,86 @@
+{
+  "updated": "2026-12-31",
+  "name": "Deena Nath",
+  "headline": "Senior Data Engineer-AI | Databricks, Pyspark, Python, SQL, Microsoft Azure | Azure AI Foundry, RAG, AI Agents, MCP | M.Tech | Gate Qualified | Having fun with Data",
+  "summary": "Senior Data Engineer-AI with 4+ years of experience delivering enterprise-grade data platforms and AI-enabled data solutions. Skilled in architecting lakehouse, data warehouse, and streaming solutions using Microsoft Azure & Databricks.Experienced in augmenting data platforms with AI technologies such as RAG pipelines, multi-agent systems, and natural language interfaces to enable intelligent data access.",
+  "experience": [
+    {
+      "company": "Blend",
+      "title": "Senior Data Engineer-AI",
+      "description": "• Designed and implemented an identity resolution solution using Microsoft Fabric notebooks to process and\nintegrate data from multiple sources. Cleaned and transformed datasets,\ntrained machine learning models for\nidentity matching, and mapped outputs to master data to create unique entity\nprofiles across systems,\nhandling over 10 million records.",
+      "location": "Hyderabad, Telangana, India",
+      "start": "September 2025",
+      "end": "Present"
+    },
+    {
+      "company": "Mott MacDonald",
+      "title": "Data Engineer",
+      "description": "• Designed and managed end-to-end Data Warehousing solutions using\nMicrosoft Fabric for advanced analytics.Multiple teams consumed it for the\ncreation of power bi reports.\n• Implemented a Delta Lakehouse architecture using databricks to centralize\nand manage employee, project,\nand expense data, enhancing accessibility and integrity with real-time updates\nand consistency.\n• Developed a Function App to integrate with third-party webhooks in the\ndeveloper section for real-time data\ncollection, directly storing the data in SQL, and built Power BI reports on top of\nit.",
+      "location": "Noida, Uttar Pradesh, India",
+      "start": "May 2024",
+      "end": "September 2025"
+    },
+    {
+      "company": "MAQ Software",
+      "title": "Software Engineer 1",
+      "description": "• Developed a recommendation system leveraging user interaction and interest\ndata using Azure Machine\nLearning, implementing end to end MLOps practices. Integrated with real-time\nchatbot built with Azure\nOpenAI and Prompt Flow, fine-tuned on event, site, and document data, and\nembedded it into the website to\ndeliver low-latency, personalized recommendations and contextual user\nassistance.\n• Implemented a Data Agent system to ensure GDPR compliance by\nautomatically deleting user PII data if it\nexists in our system for more than 30 days without user consent. Additionally,\nthe system includes other\nfunctionalities to manage data privacy and user consent effectively.\n• We employ event hub to receive real-time data and utilize a stream analytics\njob to ingest this data into azure\ndata explorer. We perform transformations using pre-defined functions in adx,\nand we directly access the data\nfrom adx to create power bi reports. Our implementation of this system is\nhighly efficient, enabling the entire\nprocess to complete in just 3 seconds.\n• We created function apps to extract data from various sources like API\nEndpoint, Sharepoint etc... and stored\nit in Azure SQL or Azure Data Lake Storage. For transforming the data, we\nutilized Data Factory and Azure\nDatabricks, based on the data’s volume and frequency. We then created\nPower BI reports for visualization\nand trained machine learning models for deployment.",
+      "location": "Noida, Uttar Pradesh, India",
+      "start": "June 2022",
+      "end": "May 2024"
+    },
+    {
+      "company": "Progress",
+      "title": "Technical Intern - Software Development",
+      "description": "• Conducted extensive testing of the product across multiple platforms,\nleveraging Azure Virtual Machines with various versions of Windows for\ncomprehensive compatibility testing.\n• Employed PowerShell scripting to automate test cases, streamlining the\ntesting process and ensuring accurate and repeatable results.\n• Leveraged the product’s command-line interaction capability to develop\nautomation scripts, enhancing efficiency and productivity in the testing phase.",
+      "location": "Hyderabad, Telangana, India",
+      "start": "November 2021",
+      "end": "May 2022"
+    }
+  ],
+  "education": [
+    {
+      "school": "University of Hyderabad",
+      "degree": "Master of Technology - MTech, Computer Science",
+      "start": "November 2020",
+      "end": "August 2022"
+    },
+    {
+      "school": "Indore Institute of Science & Technology (II), Pithampur Iim, Rau, Indore - 453331",
+      "degree": "Bachelor of Engineering - BE, Computer Science",
+      "start": "August 2016",
+      "end": "September 2020"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "The Complete Data Structures and Algorithms Course in Python",
+      "authority": "",
+      "url": "",
+      "start": ""
+    },
+    {
+      "name": "Learn Python Programming Masterclass",
+      "authority": "",
+      "url": "",
+      "start": ""
+    },
+    {
+      "name": "Microsoft Certified: Fabric Data Engineer Associate",
+      "authority": "",
+      "url": "",
+      "start": ""
+    },
+    {
+      "name": "SnowPro Core Certification",
+      "authority": "",
+      "url": "",
+      "start": ""
+    }
+  ],
+  "skills": [
+    "LangGraph",
+    "Agentic AI Development",
+    "Retrieval-Augmented Generation (RAG)"
+  ],
+  "version": "74cbd41d43984bc6"
+}

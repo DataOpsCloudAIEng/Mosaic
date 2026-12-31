@@ -3,8 +3,8 @@
   "section": "personal",
   "published_at": "2026-12-03T13:49:41+00:00",
   "title": "Vietnam Trip Dec 2026",
-  "summary": "",
-  "text": "Photos from December 2026.",
+  "summary": "Reflecting on my experiences during my Vietnam trip in December 2026.",
+  "text": "My journey to Vietnam took place in December 2026. I experienced many moments during this time.",
   "images": [
     {
       "file": "vietnam-trip-dec-2026-008c3162-01.jpg",
@@ -15,5 +15,6 @@
       "alt": "Photo 2 of 2: Vietnam Trip Dec 2026"
     }
   ],
-  "version": "4d5edeb50ec20c3f"
+  "version": "4d5edeb50ec20c3f",
+  "ai": true
 }

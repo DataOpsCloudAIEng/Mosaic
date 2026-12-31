@@ -49,7 +49,7 @@ class FakeGitHub:
         self.calls.append((method, path, options.get("json")))
         if path.startswith("/git/ref/heads/healer/") and path not in self.refs:
             raise http_error(404)
-        return {"object": {"sha": "abc"}, "sha": "def", "html_url": "https://github.com/pull/1"}
+        return {"number": 9, "object": {"sha": "abc"}, "sha": "def", "html_url": "https://github.com/pull/1"}
 
     def sent(self, method, path):
         return [body for m, p, body in self.calls if (m, p) == (method, path)]
@@ -371,3 +371,20 @@ def test_fresh_uploads_are_picked_up_in_the_same_run(tmp_path, monkeypatch):
     statuses = {}
     assert daily.run_updates(tmp_path, statuses) == []
     assert waits == [600] and statuses["f"].state == "published"
+
+
+def test_watchdog_shows_why_it_could_not_raise_the_alarm(monkeypatch, capsys):
+    github = FakeGitHub()
+    refused = http_error(403)
+    refused.response._content = b'{"message": "Resource not accessible"}'
+
+    def call(method, path, **_):
+        raise refused
+
+    github.call = call
+    monkeypatch.setattr(watchdog, "connect", lambda: github)
+    with pytest.raises(SystemExit) as stopped:
+        watchdog.main()
+    output = capsys.readouterr().out
+    assert stopped.value.code == 1
+    assert "has not reported in" in output and "HTTP 403 Resource not accessible" in output

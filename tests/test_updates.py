@@ -154,7 +154,7 @@ ANSWER = Reply(200, {"title": "Goa days", "summary": "Swimming.", "text": "We sw
 
 
 def write(note):
-    return story.write_story("personal", "Goa", "December 2026", 3, note)
+    return story.write_story("personal", "Goa", "December 2026", note)
 
 
 def test_ai_text_retries_a_temporary_failure(monkeypatch):
@@ -171,12 +171,19 @@ def test_ai_failure_falls_back_to_the_note(monkeypatch, replies):
 def test_a_long_note_is_kept_word_for_word(monkeypatch):
     use_replies(monkeypatch, ANSWER)
     note = "word " * 400
-    assert write(note) == story.Story("Goa days", "Swimming.", note)
+    assert write(note) == story.Story("Goa days", "Swimming.", note, ai=True)
 
 
-def test_ai_is_not_asked_to_invent_text_without_a_note(monkeypatch):
-    calls = use_replies(monkeypatch)
-    assert write("").text == "Photos from December 2026." and calls == []
+def test_without_a_note_the_ai_writes_from_the_folder_name_alone(monkeypatch):
+    calls = use_replies(monkeypatch, ANSWER)
+    assert write("") == story.Story("Goa days", "Swimming.", "We swam.", ai=True)
+    prompt = calls[0]["json"]["contents"][0]["parts"][0]["text"]
+    assert '"note": ""' in prompt and "If there is no note" in prompt and '"topic": "Goa"' in prompt
+
+
+def test_without_ai_and_without_a_note_there_is_only_a_caption(monkeypatch):
+    use_replies(monkeypatch, *[Reply(503)] * 3)
+    assert write("") == story.Story("Goa", "", "Photos from December 2026.")
 
 
 def test_you_decide_the_section_before_the_ai_does(monkeypatch):
@@ -277,3 +284,17 @@ def test_a_long_ai_outage_asks_you_to_choose(tmp_path, monkeypatch):
         agent.publish(plain, [], "note", NOW - timedelta(days=1), tmp_path, NOW)
     with pytest.raises(agent.FolderError):
         agent.publish(plain, [], "note", NOW - timedelta(days=4), tmp_path, NOW)
+
+
+def test_an_update_the_ai_has_not_written_is_tried_again(tmp_path, monkeypatch):
+    drive = FakeDrive({"Goa personal": [drive_file("a.jpg")]}, save(scene(1), tmp_path / "p.jpg"))
+    content = tmp_path / "content"
+    agent.run_drive(drive, "root", content, NOW)
+    [post] = (content / "posts").iterdir()
+    assert json.loads(post.read_text())["text"] == "Photos from December 2026."
+    calls = use_replies(monkeypatch, ANSWER)
+    agent.run_drive(drive, "root", content, NOW)
+    saved = json.loads(post.read_text())
+    assert saved["text"] == "We swam." and saved["ai"] is True
+    agent.run_drive(drive, "root", content, NOW)
+    assert len(calls) == 1 and drive.downloads == 2

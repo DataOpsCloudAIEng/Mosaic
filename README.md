@@ -16,7 +16,8 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 | Healer | Reports problems and suggests code fixes | `mosaic/healer.py` |
 | Watchdog | Raises the alarm if the daily run or the site stops | `mosaic/watchdog.py` |
 
-`azure-pipelines-daily.yml` runs the agents every morning (`mosaic/daily.py`) and commits new content.
+`azure-pipelines-daily.yml` runs the agents every morning and after every code change (`mosaic/daily.py`),
+and commits new content.
 That push starts `azure-pipelines.yml`, which deploys the site.
 
 ### What heals by itself
@@ -25,7 +26,8 @@ That push starts `azure-pipelines.yml`, which deploys the site.
 |---|---|
 | A service is briefly down | Retried within the run, then again the next day |
 | One folder or agent fails | The others carry on |
-| The AI is unavailable | Your own words are published; after 3 days you are asked to sort the folder yourself |
+| The AI is unavailable | Your own words are published and the AI is tried again on every run; after 3 days you are asked to sort the folder yourself |
+| The AI key is missing or refused | Reported as a problem, so text is never silently left unwritten |
 | You were still adding files | The run waits 10 minutes and looks again |
 | Photos are in a folder inside the folder | They are found anyway |
 | The daily run itself stops | The Watchdog opens a GitHub issue within about 36 hours |
@@ -38,7 +40,8 @@ Whatever is left is listed in one GitHub issue, "Mosaic needs attention", which 
 ### Why isn't my update on the site?
 
 Open the latest daily run in Azure DevOps. Its summary page lists every folder, its status and what to do.
-The open GitHub issue "Mosaic status" shows totals only, because anyone can read it.
+The open GitHub issue "Mosaic status" shows totals only, because anyone can read it. Both say whether the
+AI is working.
 
 The Watchdog runs on GitHub Actions, separately from Azure DevOps. GitHub pauses it after 60 days without any
 commit; the Inspector tells you if that happens.
@@ -82,7 +85,8 @@ The daily run then:
 
 - **sorts it** into professional or personal
 - **picks up to 10 photos**, dropping blurry, duplicate and very small ones, and removes GPS and other hidden data
-- **writes the text** from your note; without a note it only adds a caption, and notes over 1,500 characters stay as written
+- **writes the text with AI** from your note; without a note the AI writes a sentence or two from the folder name
+  and month, and notes over 1,500 characters stay as written
 - **chooses a layout**: an article without photos, a feature with one or two, or a gallery with more
 
 Professional updates go live on the next run. Personal ones wait until 7 days after the last photo (or after the
@@ -135,20 +139,21 @@ on GitHub; it stays until the next morning.
 
 ## Update your LinkedIn profile
 
-LinkedIn's API doesn't offer your experience, education or skills in most countries, but you can download them.
-Do this whenever you change your profile:
+LinkedIn's API doesn't offer your experience, education or skills in most countries, but you can get them
+yourself in two ways. Put either file in a new folder inside your shared `Mosaic` folder whenever your profile
+changes; the next run updates the site from the newest one.
 
-1. On a computer, open LinkedIn **Settings & Privacy > Data privacy > Download your data**.
-2. Choose only the profile categories you want: Profile and Positions are required; Education, Skills and
-   Certifications are optional. **Don't choose the larger archive**, which includes messages and contacts.
-3. LinkedIn emails a link, usually within minutes. It works for 72 hours.
-4. Put the zip file in a new folder inside your shared `Mosaic` folder.
+| | PDF (quickest) | Zip (most complete) |
+|---|---|---|
+| How | On your profile: **More > Save to PDF**. Keep the name `Profile.pdf`. | **Settings & Privacy > Data privacy > Download your data**; choose only Profile, Positions, Education, Skills and Certifications, not the larger archive. LinkedIn emails a link within minutes. |
+| Read by | The AI, which sorts the text into sections. Anything it returns that is not word for word in the PDF is dropped. | Plain code, with no AI. |
+| Contains | Your top skills only. | All your skills, and certification dates and links. |
 
-The next daily run updates the site from the newest file. It publishes your name, headline, summary, experience,
-education, certifications and skills, including any you hide on LinkedIn. It never reads your address, birth date,
-email, messages or contacts.
+The site shows your name, headline, summary, experience, education, certifications and skills, including any you
+hide on LinkedIn. It never shows your address, birth date, email, phone number, messages or contacts. A PDF's text
+is **sent to Gemini** with the email address and phone number removed.
 
-The file can include details you hide on LinkedIn, so check it first with `make preview` or `make drive`.
+Check the result first with `make preview` or `make drive`.
 
 ## Deploy to Azure
 
@@ -186,4 +191,5 @@ Do this after the first deployment.
 6. In Azure DevOps, add a notification for failed builds. GitHub doesn't email you about issues created with
    your own token unless you turn on notifications for your own updates.
 
-An agent whose variables are missing is skipped, so you can connect them one at a time.
+An agent whose variables are missing is skipped, so you can connect them one at a time. The exception is
+`GEMINI_API_KEY`: without it the run reports a problem, because nothing would be written by AI.

@@ -16,6 +16,12 @@ PROFILE_FILES = {"profile.csv", "positions.csv", "education.csv", "certification
 DOCUMENT = "application/vnd.google-apps.document"
 
 
+def is_profile_pdf(name: str) -> bool:
+    """LinkedIn's "Save to PDF" file is called Profile.pdf."""
+    name = name.lower()
+    return name.endswith(".pdf") and ("profile" in name or "linkedin" in name)
+
+
 class Drive:
     def __init__(self, key_file: Path):
         credentials = Credentials.from_service_account_file(str(key_file), scopes=[SCOPE])

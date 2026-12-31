@@ -18,7 +18,7 @@ from pathlib import Path
 from mosaic import gemini
 from mosaic.config import setting
 from mosaic.health import OWNER, ROOT, Problem, Status, from_exception
-from mosaic.updates.drive import DOCUMENT, FOLDER, PROFILE_FILES, Drive, created, files_in
+from mosaic.updates.drive import DOCUMENT, FOLDER, PROFILE_FILES, Drive, created, files_in, is_profile_pdf
 from mosaic.updates.photos import EXTENSIONS, choose, read_photo, save_for_web
 from mosaic.updates.story import SECTIONS, choose_section, section_in, write_story
 
@@ -138,15 +138,15 @@ def publish(
         published_at = update.date
     else:
         published_at = max(dated) if dated else update.date or added
-    days = (max(dated).date() - min(dated).date()).days + 1 if dated and section == "personal" else None
-    story = write_story(section, update.title, published_at.strftime("%B %Y"), days, note)
+    chosen = choose(photos)
+    story = write_story(section, update.title, published_at.strftime("%B %Y"), note)
 
     post_id = (current or {}).get("id") or update.id  # a renamed folder keeps its web address
     (content / "media").mkdir(parents=True, exist_ok=True)
     (content / "posts").mkdir(parents=True, exist_ok=True)
     for old in (content / "media").glob(f"{post_id}-*.jpg"):
         old.unlink()
-    images, chosen = [], choose(photos)
+    images = []
     for number, photo in enumerate(chosen, 1):
         name = f"{post_id}-{number:02}.jpg"
         save_for_web(photo.path, content / "media" / name)
@@ -160,6 +160,7 @@ def publish(
         "text": story.text,
         "images": images,
         "version": version,
+        "ai": story.ai,
     }
     # Written last: this file marks the folder as done, so a failed run is simply repeated.
     (content / "posts" / f"{post_id}.json").write_text(
@@ -173,7 +174,7 @@ def is_text(file: dict) -> bool:
 
 
 def is_profile_file(name: str) -> bool:
-    return name.lower().endswith(".zip") or name.lower() in PROFILE_FILES
+    return name.lower().endswith(".zip") or name.lower() in PROFILE_FILES or is_profile_pdf(name)
 
 
 def published_post(content: Path, key: str) -> dict | None:
@@ -209,7 +210,8 @@ def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime,
     current = published_post(content, key)
     details = "\n".join([folder["name"], *sorted(f"{file['id']} {file['modifiedTime']}" for file in photos + texts)])
     version = hashlib.sha256(details.encode()).hexdigest()[:16]
-    if current and current.get("version") == version:
+    # An update the AI has not written yet is tried again, so it never stays a plain caption.
+    if current and current.get("version") == version and (current.get("ai") or not gemini.available()):
         raise NotYet("already published", "published")
     added = max(map(created, photos + texts))
     if wait and now < added + UPLOAD_SETTLE:

@@ -150,6 +150,97 @@ def test_damaged_profile_does_not_take_the_site_down(tmp_path):
     assert verifier.check_build(tmp_path / "out") == []
 
 
+PDF_TEXT = """Contact
+me@private.example
+www.linkedin.com/in/asha-
+example (LinkedIn)
+Top Skills
+Python
+Certifications
+Fabric Data Engineer
+Asha Example
+Senior Engineer | Data &amp; AI
+Experience
+New Co
+Lead Engineer
+March 2023 - Present (2 years)
+• Built the lakehouse for
+ten teams.
+  Page 1 of 2
+Old Co
+Engineer
+June 2019 - February 2023 (3 years)
+Education
+Example University
+"""
+PDF_ANSWER = {
+    "name": "Asha Example", "headline": "Senior Engineer | Data & AI", "summary": "A summary the AI made up.",
+    "experience": [
+        {"company": "Old  Co", "title": "Engineer", "start": "June 2019", "end": "February 2023", "description": ""},
+        {"company": "New Co", "title": "Lead Engineer", "start": "March 2023", "end": "",
+         "description": "• Built the lakehouse for ten teams.", "location": "Mars"},
+        {"company": "Invented Co", "title": "Chief", "start": "", "end": ""},
+    ],
+    "education": [{"school": "Example University", "degree": "PhD"}],
+    "certifications": ["Fabric Data Engineer", "Invented Certificate"],
+    "skills": ["Python", "Juggling"],
+}  # fmt: skip
+
+
+def use_pdf(monkeypatch, answer=PDF_ANSWER, text=PDF_TEXT):
+    prompts = []
+
+    def ask(prompt, properties):
+        prompts.append(prompt)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(gemini, "ask", ask)
+    monkeypatch.setattr(linkedin_profile, "pdf_text", lambda data: text)
+    return prompts
+
+
+def test_pdf_profile_keeps_only_what_is_really_in_the_pdf(tmp_path, monkeypatch):
+    prompts = use_pdf(monkeypatch)
+    drive = ProfileDrive(("Profile.pdf", b"pdf"))
+    assert linkedin_profile.run_drive(drive, "root", tmp_path) == []
+    profile = linkedin_profile.load_profile(tmp_path)[0]
+    assert [job["company"] for job in profile["experience"]] == ["New Co", "Old Co"]
+    assert profile["experience"][0]["description"] == "• Built the lakehouse for ten teams."
+    assert profile["experience"][0]["location"] == "" and profile["summary"] == ""
+    assert profile["headline"] == "Senior Engineer | Data & AI"
+    assert profile["education"] == [{"school": "Example University", "degree": "", "start": "", "end": ""}]
+    assert [item["name"] for item in profile["certifications"]] == ["Fabric Data Engineer"]
+    assert profile["skills"] == ["Python"]
+    assert "private.example" not in prompts[0]
+    assert build(tmp_path, tmp_path / "out") == [] and verifier.check_build(tmp_path / "out") == []
+    linkedin_profile.run_drive(drive, "root", tmp_path)
+    assert len(prompts) == 1, "the same PDF is not sent to the AI twice"
+
+
+@pytest.mark.parametrize("answer, text, kind", [
+    (gemini.AIError("HTTP 429"), PDF_TEXT, None),
+    ({**PDF_ANSWER, "name": "Someone Else"}, PDF_TEXT, None),
+    (PDF_ANSWER, "A certificate, not a profile", OWNER),
+])
+def test_pdf_trouble_keeps_the_current_profile(tmp_path, monkeypatch, answer, text, kind):
+    (tmp_path / "profile.json").write_text("current")
+    use_pdf(monkeypatch, answer, text)
+    problems = linkedin_profile.run_drive(ProfileDrive(("Profile.pdf", b"pdf")), "root", tmp_path)
+    assert [problem.kind for problem in problems] == ([kind] if kind else [])
+    assert (tmp_path / "profile.json").read_text() == "current"
+
+
+def test_a_pdf_needs_the_ai_and_a_broken_pdf_is_reported(tmp_path):
+    drive = ProfileDrive(("LinkedIn.pdf", b"not a pdf"))
+    assert "needs the AI" in linkedin_profile.run_drive(drive, "root", tmp_path)[0].message
+    with pytest.raises(linkedin_profile.ExportError):
+        linkedin_profile.pdf_text(b"not a pdf")
+    assert updates.run_drive(drive, "root", tmp_path, NOW) == []
+
+
 # Verifier
 
 def test_verifier_accepts_a_good_build_and_catches_a_broken_one(tmp_path):
@@ -388,3 +479,15 @@ def test_watchdog_shows_why_it_could_not_raise_the_alarm(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert stopped.value.code == 1
     assert "has not reported in" in output and "HTTP 403 Resource not accessible" in output
+
+
+def test_a_missing_or_broken_ai_key_is_never_silent(monkeypatch):
+    statuses = {}
+    [problem] = daily.check_ai(statuses)
+    assert "GEMINI_API_KEY is not set" in problem.message and statuses["ai"].state == "ai_off"
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(gemini, "usage", {"ok": 0, "failed": 2, "error": "HTTP 403"})
+    assert "HTTP 403" in daily.check_ai(statuses)[0].message and statuses["ai"].state == "ai_failing"
+    monkeypatch.setattr(gemini, "usage", {"ok": 3, "failed": 0, "error": ""})
+    assert daily.check_ai(statuses) == [] and statuses["ai"].state == "ai_on"
+    assert "**AI writing:** working" in inspector.public_status([], list(statuses.values()), None, NOW)

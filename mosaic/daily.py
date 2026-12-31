@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mosaic import linkedin_profile, quotes, summary, verifier
+from mosaic import gemini, linkedin_profile, quotes, summary, verifier
 from mosaic.build import build
 from mosaic.config import setting
 from mosaic.health import BUG, OWNER, REPORT, ROOT, TEMPORARY, Problem, Status, from_exception, save_report
@@ -52,6 +52,13 @@ def run_updates(content: Path, statuses: dict[str, Status]) -> list[Problem]:
     return problems
 
 
+def check_ai(statuses: dict[str, Status]) -> list[Problem]:
+    """Say whether the AI really wrote today's text, so a missing or broken key is never silent."""
+    state, message = gemini.status()
+    statuses["ai"] = Status("ai", "AI writing (Gemini)", state, message)
+    return [] if state == "ai_on" else [Problem("ai", OWNER, message)]
+
+
 def check_live_site() -> list[Problem]:
     url = setting("SITE_URL")
     if not url:
@@ -82,6 +89,7 @@ def main() -> None:
     problems += run_updates(content, statuses)
     problems += run_agent("summary", lambda: summary.run(content, statuses))
     problems += run_agent("quotes", lambda: quotes.run(content, datetime.now(timezone.utc), statuses))
+    problems += check_ai(statuses)
     found, publish = check_new_site(content, ROOT / "dist")
     for problem in found:
         print(f"{problem.agent}: {problem.message}")

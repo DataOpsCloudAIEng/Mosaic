@@ -26,7 +26,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from mosaic import daily, linkedin_profile, quotes, summary, verifier
+from mosaic import daily, gemini, linkedin_profile, quotes, summary, verifier
 from mosaic.config import setting
 from mosaic.health import ROOT, Problem, Status
 from mosaic.healer import describe
@@ -184,6 +184,7 @@ def run_agents(
 
 
 def show(problems: list[Problem], statuses: list[Status]) -> None:
+    print(f"\nAI writing: {gemini.status()[1]}")
     print("\nInspector\n---------")
     for status in statuses:
         meaning, action = MEANING[status.state]

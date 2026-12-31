@@ -33,6 +33,10 @@ MEANING = {
     "download": ("Holds a LinkedIn download", "Nothing"),
     "missing": ("Nothing found", "Add it when you are ready"),
     "problem": ("Needs fixing", "See the reason"),
+    "ai_wait": ("Waiting for the AI", "Nothing; it is tried again on the next run"),
+    "ai_on": ("Working", "Nothing"),
+    "ai_off": ("Not set up", "Add GEMINI_API_KEY to the daily pipeline's variables"),
+    "ai_failing": ("Failing", "Check the key at aistudio.google.com; if the free limit was reached, it works again tomorrow"),
 }
 
 
@@ -65,6 +69,7 @@ def public_status(problems: list[Problem], statuses: list[Status], site: str | N
         "",
         f"- **Last run:** {now.astimezone(INDIA):%d %b %Y, %H:%M} India time",
         f"- **Result:** {f'{len(problems)} problem(s)' if problems else 'everything is working'}",
+        f"- **AI writing:** {next((MEANING[s.state][0].lower() for s in statuses if s.agent == 'ai'), 'not checked')}",
         f"- **Folders on the site:** {states.count('published')} of {len(states)}",
         "",
         "Folder names and reasons are on the run's summary page in Azure DevOps.",

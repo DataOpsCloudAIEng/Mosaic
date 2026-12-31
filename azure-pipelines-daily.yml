@@ -1,6 +1,11 @@
-# Runs the agents once a day and commits new content to main.
+# Runs the agents once a day, and after every code change, and commits new content to main.
 # That push starts azure-pipelines.yml, which deploys the site. Setup: see README.
-trigger: none
+# Content commits are left out, so this pipeline never starts itself.
+trigger:
+  branches:
+    include: [main]
+  paths:
+    exclude: [content]
 pr: none
 
 schedules:

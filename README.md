@@ -10,6 +10,7 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |
 | Updates | Turns each Google Drive folder into a professional or personal update | `mosaic/updates/` |
 | Verifier | Checks the site before and after it goes live | `mosaic/verifier.py` |
+| Summary | Writes a short introduction for the Professional and Personal pages | `mosaic/summary.py` |
 | Quotes | Picks a daily quote by B. R. Ambedkar or Osho from Wikiquote for the home page | `mosaic/quotes.py` |
 | Inspector | Explains what happened to every folder | `mosaic/inspector.py` |
 | Healer | Reports problems and suggests code fixes | `mosaic/healer.py` |
@@ -113,6 +114,15 @@ To see an update before it is published, use `make preview` or `make drive`.
 
 Then follow **Set up the daily run** below.
 
+## Page summaries
+
+The Summary agent writes a short introduction at the top of the Professional and Personal pages. It uses only
+what is already on the site: your updates and, for the professional page, your headline, about text, job titles,
+employers, certifications and skills. Those are **sent to Gemini**; your name and photos are not. A summary is
+rewritten only when that content changes, and the last one stays if the AI is unavailable.
+
+To change a summary yourself, edit `content/summaries.json` on GitHub. It is kept until the content changes.
+
 ## The daily quote
 
 Each morning the Quotes agent reads the Wikiquote pages for B. R. Ambedkar and Osho and puts one quote on the
@@ -136,7 +146,7 @@ Do this whenever you change your profile:
 
 The next daily run updates the site from the newest file. It publishes your name, headline, summary, experience,
 education, certifications and skills, including any you hide on LinkedIn. It never reads your address, birth date,
-email, messages or contacts, and sends nothing to an AI service.
+email, messages or contacts.
 
 The file can include details you hide on LinkedIn, so check it first with `make preview` or `make drive`.
 

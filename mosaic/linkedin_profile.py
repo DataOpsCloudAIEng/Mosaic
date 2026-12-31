@@ -6,7 +6,7 @@ their own data. Put that file in any folder you share and this agent does the re
 python -m mosaic.linkedin_profile --file export.zip   # local preview, never published
 
 A LinkedIn download can also hold messages, contacts, your address and birth date.
-Only the files and columns named here are ever read, and nothing is sent to an AI service.
+Only the files and columns named here are ever read.
 """
 
 import argparse

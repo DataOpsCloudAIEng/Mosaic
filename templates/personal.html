@@ -4,6 +4,7 @@
 <section class="hero">
   <p class="label">Personal</p>
   <h1>{{ site.personal_tagline }}</h1>
+  {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
 </section>
 {% if posts %}{{ tiles.grid(posts) }}{% else %}<p class="empty">No personal updates yet.</p>{% endif %}
 {% endblock %}

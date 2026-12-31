@@ -26,7 +26,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from mosaic import daily, linkedin_profile, quotes, verifier
+from mosaic import daily, linkedin_profile, quotes, summary, verifier
 from mosaic.config import setting
 from mosaic.health import ROOT, Problem, Status
 from mosaic.healer import describe
@@ -173,6 +173,7 @@ def run_agents(
     problems += daily.run_agent(
         "updates", lambda: updates.run_drive(drive, root_id, CONTENT, now, statuses, wait=wait)
     )
+    problems += daily.run_agent("summary", lambda: summary.run(CONTENT, statuses))
     if daily_quote:
         problems += daily.run_agent("quotes", lambda: quotes.run(CONTENT, now, statuses))
     else:

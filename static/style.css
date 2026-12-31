@@ -45,6 +45,7 @@ h2 { margin: 0 0 .5rem; font-size: 1.3rem; line-height: 1.25; text-wrap: balance
 .text { margin: 0 0 .9rem; white-space: pre-line; overflow-wrap: anywhere; }
 .empty { padding: 3rem 0; color: var(--muted); }
 .hero { margin: 1rem 0 2.5rem; }
+.summary { max-width: 44rem; margin: 1.25rem 0 0; padding-left: 1rem; border-left: 3px solid var(--accent); font-size: 1.15rem; }
 
 /* Home */
 .theme-home h1, .theme-home .brand { font-family: var(--serif); font-weight: 500; }

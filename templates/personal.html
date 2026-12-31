@@ -1,3 +1,5 @@
 {% extends "base.html" %}
 {% import "tiles.html" as tiles %}
-{% block main %}{{ tiles.grid(posts) }}{% endblock %}
+{% block main %}
+{% if posts %}{{ tiles.grid(posts) }}{% else %}<p class="empty">No personal updates yet.</p>{% endif %}
+{% endblock %}

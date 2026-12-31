@@ -1,4 +1,4 @@
-"""How agents report problems. Reports may become public, so they hold no post or trip content."""
+"""How agents report problems. Reports may become public, so they hold no private content."""
 
 import traceback
 from dataclasses import dataclass, field

@@ -1,4 +1,4 @@
-"""Read trip folders from Google Drive with a service account that sees only what you share."""
+"""Read your shared folder in Google Drive with a service account that sees only what you share."""
 
 from collections.abc import Iterator
 from datetime import datetime
@@ -12,7 +12,7 @@ from urllib3.util import Retry
 API = "https://www.googleapis.com/drive/v3/files"
 SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 FOLDER = "application/vnd.google-apps.folder"
-PROFILE_FOLDER = "linkedin profile"  # sits beside the trip folders, but is not a trip
+PROFILE_FILES = {"profile.csv", "positions.csv", "education.csv", "certifications.csv", "skills.csv"}
 DOCUMENT = "application/vnd.google-apps.document"
 
 
@@ -26,7 +26,7 @@ class Drive:
     def children(self, folder_id: str) -> Iterator[dict]:
         params = {
             "q": f"'{folder_id}' in parents and trashed = false",
-            "fields": "nextPageToken,files(id,name,mimeType,createdTime)",
+            "fields": "nextPageToken,files(id,name,mimeType,createdTime,modifiedTime)",
             "pageSize": 1000,
         }
         while True:

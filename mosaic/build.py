@@ -36,14 +36,15 @@ def build(content_dir: Path, out_dir: Path) -> list[str]:
             shutil.copy2(content_dir / "media" / image.file, out_dir / "media")
 
     for filename, section in PAGES.items():
+        shown = [post for post in posts if section in ("home", post.section)]
         html = env.get_template(filename).render(
-            site=site, section=section, posts=posts, profile=profile, updated=updated
+            site=site, section=section, posts=shown, profile=profile, updated=updated
         )
         (out_dir / filename).write_text(html, encoding="utf-8")
-    (out_dir / "stories").mkdir()
+    (out_dir / "updates").mkdir()
     for post in posts:
-        html = env.get_template("story.html").render(site=site, section="personal", post=post)
-        (out_dir / "stories" / f"{post.id}.html").write_text(html, encoding="utf-8")
+        html = env.get_template("update.html").render(site=site, section=post.section, post=post)
+        (out_dir / "updates" / f"{post.id}.html").write_text(html, encoding="utf-8")
     html = env.get_template("404.html").render(site=site, section="")
     (out_dir / "404.html").write_text(html, encoding="utf-8")
     # Lets the Verifier tell which version is live. Azure DevOps sets this variable.

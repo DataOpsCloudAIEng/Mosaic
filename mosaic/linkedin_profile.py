@@ -1,7 +1,7 @@
 """Profile agent: keeps the Professional page in step with your LinkedIn profile.
 
 LinkedIn has no profile API for most countries, but lets every member download
-their own data. Put that file in Drive and this agent does the rest.
+their own data. Put that file in any folder you share and this agent does the rest.
 
 python -m mosaic.linkedin_profile --file export.zip   # local preview, never published
 
@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 
 from mosaic.config import setting
 from mosaic.health import OWNER, ROOT, Problem
-from mosaic.travel.drive import FOLDER, PROFILE_FOLDER, Drive, created
+from mosaic.updates.drive import FOLDER, Drive, created
 
 # file: (section, {column: our name}, columns that must exist)
 FILES = {
@@ -143,19 +143,30 @@ def load_profile(content: Path) -> tuple[dict | None, list[str]]:
         return None, ["profile.json is damaged"]
 
 
-def newest_export(drive: Drive, folder_id: str) -> tuple[dict[str, bytes], datetime] | None:
-    """Fetch the latest download: a zip file, or the CSV files themselves."""
-    children = sorted(drive.children(folder_id), key=created)
-    archives = [file for file in children if file["name"].lower().endswith(".zip")]
-    loose = {file["name"].lower(): file for file in children if file["name"].lower() in FILES}  # newest wins
-    if archives and (not loose or created(archives[-1]) >= max(map(created, loose.values()))):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "export.zip"
-            drive.download(archives[-1], path)
-            return read_archive(path), created(archives[-1])
-    if loose:
-        return {name: drive.read_text(file).encode() for name, file in loose.items()}, max(map(created, loose.values()))
-    return None
+def newest_export(drive: Drive, root_id: str) -> tuple[dict[str, bytes], datetime] | None:
+    """Fetch the latest download from any folder: a zip file, or the CSV files themselves."""
+    downloads = []
+    for folder in drive.children(root_id):
+        if folder["mimeType"] != FOLDER:
+            continue
+        loose = {}
+        for file in sorted(drive.children(folder["id"]), key=created):
+            name = file["name"].lower()
+            if name.endswith(".zip"):
+                downloads.append((created(file), file, None))
+            elif name in FILES:
+                loose[name] = file
+        if loose:
+            downloads.append((max(map(created, loose.values())), None, loose))
+    if not downloads:
+        return None
+    added, archive, loose = max(downloads, key=lambda download: download[0])
+    if archive is None:
+        return {name: drive.read_text(file).encode() for name, file in loose.items()}, added
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "export.zip"
+        drive.download(archive, path)
+        return read_archive(path), added
 
 
 def run(content: Path, now: datetime) -> list[Problem]:
@@ -169,12 +180,8 @@ def run(content: Path, now: datetime) -> list[Problem]:
 
 
 def run_drive(drive: Drive, root_id: str, content: Path) -> list[Problem]:
-    folder = next(
-        (f for f in drive.children(root_id) if f["mimeType"] == FOLDER and f["name"].strip().lower() == PROFILE_FOLDER),
-        None,
-    )
     try:
-        found = newest_export(drive, folder["id"]) if folder else None
+        found = newest_export(drive, root_id)
         if not found:
             print("  no LinkedIn download in Drive; the current profile stays")
             return []

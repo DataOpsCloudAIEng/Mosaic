@@ -12,8 +12,8 @@ from mosaic import daily, gemini, healer, linkedin_profile, verifier
 from mosaic.build import ROOT, build
 from mosaic.config import setting
 from mosaic.health import BUG, OWNER, TEMPORARY, Problem, from_exception
-from mosaic.travel import agent as travel
-from mosaic.travel.drive import FOLDER
+from mosaic.updates import agent as updates
+from mosaic.updates.drive import FOLDER
 
 NOW = datetime(2026, 12, 30, 6, tzinfo=timezone.utc)
 
@@ -91,12 +91,12 @@ def export(**changes):
 class ProfileDrive:
     """A shared folder holding a profile folder with the given files, oldest first."""
 
-    def __init__(self, *files, folder="LinkedIn profile"):
+    def __init__(self, *files, folder="Any name"):
         self.folder, self.files = folder, files
 
     def children(self, folder_id):
         if folder_id == "root":
-            return iter([{"id": "p", "name": self.folder, "mimeType": FOLDER}])
+            return iter([{"id": "p", "name": self.folder, "mimeType": FOLDER, "createdTime": "2026-12-01T10:00:00.000Z"}])
         return iter([{"id": str(day), "name": name, "mimeType": "x", "data": data,
                       "createdTime": f"2026-12-{day:02}T10:00:00.000Z"} for day, (name, data) in enumerate(self.files, 1)])
 
@@ -136,9 +136,10 @@ def test_bad_download_keeps_the_current_profile(tmp_path, data):
     assert problem.kind == OWNER and (tmp_path / "profile.json").read_text() == "current"
 
 
-def test_no_download_changes_nothing_and_profile_folder_is_not_a_trip(tmp_path):
+def test_no_download_changes_nothing_and_a_download_is_not_an_update(tmp_path):
     assert linkedin_profile.run_drive(ProfileDrive(), "root", tmp_path) == []
-    assert travel.run_drive(ProfileDrive(), "root", tmp_path, NOW) == []
+    assert updates.run_drive(ProfileDrive(("a.zip", export())), "root", tmp_path, NOW) == []
+    assert not (tmp_path / "posts").exists()
     assert not (tmp_path / "profile.json").exists()
 
 

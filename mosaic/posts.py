@@ -1,4 +1,4 @@
-"""The story format, and loading stories from disk."""
+"""The update format, and loading updates from disk."""
 
 import json
 import re
@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-SOURCES = ("travel",)
+SECTIONS = ("professional", "personal")
 
 
 class InvalidPost(ValueError):
@@ -22,19 +22,26 @@ class Image:
 @dataclass(frozen=True)
 class Post:
     id: str
-    source: str
+    section: str
     published_at: datetime
     title: str
     text: str
     summary: str = ""
     images: tuple[Image, ...] = ()
 
+    @property
+    def layout(self) -> str:
+        """The page layout that suits the content."""
+        if not self.images:
+            return "article"
+        return "feature" if len(self.images) <= 2 else "gallery"
+
 
 def parse_post(data: dict) -> Post:
     try:
         post = Post(
             id=data["id"],
-            source=data["source"],
+            section=data["section"],
             published_at=datetime.fromisoformat(data["published_at"]),
             title=data["title"],
             text=data["text"],
@@ -46,12 +53,12 @@ def parse_post(data: dict) -> Post:
     # The id becomes a file name.
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", post.id):
         raise InvalidPost("id may only use lowercase letters, digits and hyphens")
-    if post.source not in SOURCES:
-        raise InvalidPost(f"unknown source: {post.source!r}")
+    if post.section not in SECTIONS:
+        raise InvalidPost(f"unknown section: {post.section!r}")
     if post.published_at.tzinfo is None:
         raise InvalidPost("published_at needs a timezone")
     if not post.title:
-        raise InvalidPost("a story needs a title")
+        raise InvalidPost("an update needs a title")
     for image in post.images:
         if not image.file or Path(image.file).name != image.file:
             raise InvalidPost("image must be a bare file name in the media folder")

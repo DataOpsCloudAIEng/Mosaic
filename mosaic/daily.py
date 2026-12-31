@@ -16,7 +16,7 @@ from mosaic import linkedin_profile, verifier
 from mosaic.build import build
 from mosaic.config import setting
 from mosaic.health import BUG, OWNER, ROOT, TEMPORARY, Problem, from_exception
-from mosaic.travel import agent as travel
+from mosaic.updates import agent as updates
 
 REPORT = ROOT / "run-report.json"
 RETRY_WAIT = 60
@@ -67,7 +67,7 @@ def main() -> None:
     now, content = datetime.now(timezone.utc), ROOT / "content"
     problems = run_agent("live site", check_live_site)
     problems += run_agent("profile", lambda: linkedin_profile.run(content, now))
-    problems += run_agent("travel", lambda: travel.run(content, now))
+    problems += run_agent("updates", lambda: updates.run(content, now))
     found, publish = check_new_site(content, ROOT / "dist")
     for problem in found:
         print(f"{problem.agent}: {problem.message}")

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "tiles.html" as tiles %}
 {% macro dates(item) %}{{ item.start }}{% if item.start or item.end %} – {{ item.end or "Present" }}{% endif %}{% endmacro %}
 {% block main %}
 {% if profile %}
@@ -8,6 +9,7 @@
     <p class="text">{{ profile.headline }}</p>
   </section>
   {% if profile.summary %}<section><h3>About</h3><p class="text">{{ profile.summary }}</p></section>{% endif %}
+  {% if posts %}<section><h3>Latest updates</h3>{{ tiles.grid(posts) }}</section>{% endif %}
   {% if profile.experience %}
   <section>
     <h3>Experience</h3>
@@ -51,7 +53,9 @@
   {% if profile.skills %}<section><h3>Skills</h3><ul class="skills">{% for skill in profile.skills %}<li>{{ skill }}</li>{% endfor %}</ul></section>{% endif %}
   <p class="updated">Updated {{ updated.strftime("%B %Y") }}</p>
 </div>
+{% elif posts %}
+{{ tiles.grid(posts) }}
 {% else %}
-<p class="empty">No profile here yet.</p>
+<p class="empty">No professional updates yet.</p>
 {% endif %}
 {% endblock %}

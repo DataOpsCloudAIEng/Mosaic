@@ -1,6 +1,5 @@
 {
   "id": "sample-hills",
-  "source": "travel",
   "published_at": "2026-12-26T18:30:00+05:30",
   "title": "Sample story: three days in the hills",
   "summary": "Slow mornings, one long walk and a sunset worth the climb.",
@@ -10,5 +9,6 @@
       "file": "hills.svg",
       "alt": "Illustration of an orange sun setting behind green hills"
     }
-  ]
+  ],
+  "section": "personal"
 }

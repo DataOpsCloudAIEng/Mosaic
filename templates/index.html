@@ -8,5 +8,5 @@
   <p><a href="/professional.html">See my experience</a></p>
 </section>
 {% endif %}
-{{ tiles.grid(posts) }}
+{% if posts %}{{ tiles.grid(posts) }}{% elif not profile %}<p class="empty">Nothing here yet. Check back soon.</p>{% endif %}
 {% endblock %}

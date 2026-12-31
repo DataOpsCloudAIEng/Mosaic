@@ -22,15 +22,21 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: 0 2px 0 c
 .tile img { display: block; width: 100%; height: auto; }
 .body { padding: 1.1rem 1.25rem 1.25rem; }
 .meta { margin: 0 0 .5rem; font-size: .85rem; font-weight: 600; }
+.professional .meta { color: var(--professional); }
 .personal .meta { color: var(--personal); }
 .text { margin: 0 0 .9rem; white-space: pre-line; overflow-wrap: anywhere; }
 .source { font-size: .9rem; }
 .empty { padding: 3rem 0; color: var(--muted); }
 h2 { margin: 0 0 .5rem; font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
-.story { max-width: 42rem; }
-.story h2 { font-size: 2rem; }
-.story .text { font-size: 1.1rem; margin-bottom: 1.5rem; }
-.story img { display: block; width: 100%; height: auto; margin-bottom: 1.25rem; border-radius: 6px; }
+.update { max-width: 42rem; }
+.update h2 { font-size: 2rem; }
+.update .text { font-size: 1.1rem; margin-bottom: 1.75rem; }
+.photos { display: grid; gap: 1.25rem; margin-bottom: 1.75rem; }
+.photos img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.gallery { max-width: none; }
+.gallery .text { max-width: 42rem; }
+.gallery .photos { display: block; columns: 20rem; column-gap: 1.25rem; }
+.gallery .photos img { break-inside: avoid; margin-bottom: 1.25rem; }
 .intro { max-width: 42rem; margin-bottom: 2.5rem; }
 .intro h2 { font-size: 2rem; }
 .intro .text { font-size: 1.15rem; }

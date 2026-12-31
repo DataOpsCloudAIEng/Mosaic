@@ -1,4 +1,4 @@
-"""Choose the best photos of a trip and prepare them for the web.
+"""Choose the best photos of an update and prepare them for the web.
 
 Everything here runs locally: photos are never sent to an AI service.
 """
@@ -19,7 +19,7 @@ MAX_CHOSEN = 10
 MIN_LONG_SIDE = 800
 WEB_LONG_SIDE = 1600
 DUPLICATE_DISTANCE = 10  # differing bits out of 64
-BLUR_RATIO = 0.2  # of the trip's median sharpness
+BLUR_RATIO = 0.2  # of the folder's median sharpness
 
 EXIF_IFD, DATE_TAKEN, DATE_CHANGED = 0x8769, 0x9003, 0x0132
 
@@ -99,7 +99,7 @@ def read_photo(path: Path, added: datetime) -> Photo | None:
 
 
 def choose(photos: list[Photo], limit: int = MAX_CHOSEN) -> list[Photo]:
-    """Drop blurry photos and near-duplicates, then pick the best across the whole trip."""
+    """Drop blurry photos and near-duplicates, then pick the best across the whole period."""
     if not photos:
         return []
     cutoff = median(photo.sharpness for photo in photos) * BLUR_RATIO
@@ -111,7 +111,7 @@ def choose(photos: list[Photo], limit: int = MAX_CHOSEN) -> list[Photo]:
     kept.sort(key=lambda p: (p.taken, p.path.name))
     if len(kept) <= limit:
         return kept
-    # One winner per equal slice of the trip, so a single day cannot fill the story.
+    # One winner per equal slice of time, so a single day cannot fill the page.
     slices = [kept[i * len(kept) // limit : (i + 1) * len(kept) // limit] for i in range(limit)]
     return [max(part, key=lambda p: p.score) for part in slices]
 

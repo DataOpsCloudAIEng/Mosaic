@@ -208,6 +208,9 @@ def parse_pdf(data: bytes, updated: datetime) -> dict:
     experience = rows("experience", ("company", "title"), ("description", "location", "start", "end"))
     if not real(answer.get("name")) or not experience:
         raise gemini.AIError("the AI's reading of the PDF did not match the file")
+    for job in experience:
+        if job["end"].lower() == "present":
+            job["end"] = ""  # a current job has no end date
     experience.sort(key=lambda job: (not job["end"], date_order(job["start"])), reverse=True)
     names = [real(name) for name in answer.get("certifications") or []]
     return {

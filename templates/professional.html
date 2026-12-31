@@ -2,65 +2,73 @@
 {% import "tiles.html" as tiles %}
 {% macro dates(item) %}{{ item.start }}{% if item.start or item.end %} – {{ item.end or "Present" }}{% endif %}{% endmacro %}
 {% block main %}
-<div class="profile">
-  <section class="hero">
-    <p class="label">{{ site.professional_tagline }}</p>
-    <h1>{{ profile.name if profile else "Professional" }}</h1>
-    {% if profile %}<p class="lead">{{ profile.headline }}</p>{% endif %}
-    {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
-  </section>
-  {% if profile and profile.summary %}<section><h3>About</h3><p class="text">{{ profile.summary }}</p></section>{% endif %}
-  {% if posts %}<section><h3>Latest updates</h3>{{ tiles.grid(posts) }}</section>{% endif %}
-  {% if not profile and not posts %}<p class="empty">No professional updates yet.</p>{% endif %}
+<section class="hero">
+  <p class="label">{{ site.professional_tagline }}</p>
+  <h1>{{ profile.name if profile else "Professional" }}</h1>
+  {% if profile %}<p class="role">{{ role }}</p>{% endif %}
+  {% if tags %}<ul class="chips">{% for tag in tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+  {% if summary %}
+  <div class="terminal">
+    <p class="bar"><i></i><i></i><i></i><span>summary · written by AI from this page</span></p>
+    <p class="say">{{ summary }}</p>
+  </div>
+  {% endif %}
   {% if profile %}
-  {% if profile.experience %}
-  <section>
-    <h3>Experience</h3>
-    <div class="rail">
+  <dl class="stats">
+    {% for count, label in [(profile.experience|length, "roles"), (profile.certifications|length, "certifications"), (profile.education|length, "degrees"), (posts|length, "updates")] %}
+    {% if count %}<div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>{% endif %}
+    {% endfor %}
+  </dl>
+  {% endif %}
+</section>
+{% if not profile and not posts %}<p class="empty">No professional updates yet.</p>{% endif %}
+<div class="columns">
+  <div class="main">
+    {% if profile and profile.summary %}<section><h3>About</h3><p class="text">{{ profile.summary }}</p></section>{% endif %}
+    {% if posts %}<section><h3>Latest updates</h3>{{ tiles.grid(posts) }}</section>{% endif %}
+    {% if profile and profile.experience %}
+    <section>
+      <h3>Experience</h3>
       {% for job in profile.experience %}
-      <article class="entry">
-        <p class="when">{{ dates(job) }}</p>
-        <div>
+      <article class="job{% if not job.end or job.end|lower == "present" %} now{% endif %}">
+        <header>
           <h4>{{ job.title }}</h4>
-          <p class="where">{{ job.company }}{% if job.location %}, {{ job.location }}{% endif %}</p>
-          {% if job.description %}<p class="text">{{ job.description }}</p>{% endif %}
-        </div>
+          <p class="when">{{ dates(job) }}</p>
+        </header>
+        <p class="where">{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+        {% set points = job.description|points %}
+        {% if points|length > 1 %}<ul>{% for point in points %}<li>{{ point }}</li>{% endfor %}</ul>
+        {% elif points %}<p class="text">{{ points[0] }}</p>{% endif %}
       </article>
       {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-  {% if profile.education %}
-  <section>
-    <h3>Education</h3>
-    <div class="rail">
-      {% for item in profile.education %}
-      <article class="entry">
-        <p class="when">{{ item.start }}{% if item.start and item.end %} – {% endif %}{{ item.end }}</p>
-        <div><h4>{{ item.school }}</h4>{% if item.degree %}<p class="where">{{ item.degree }}</p>{% endif %}</div>
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-  {% if profile.certifications %}
-  <section>
-    <h3>Certifications</h3>
-    <div class="rail">
-      {% for item in profile.certifications %}
-      <article class="entry">
-        <p class="when">{{ item.start }}</p>
-        <div>
-          <h4>{% if item.url %}<a href="{{ item.url }}" rel="noopener">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h4>
-          {% if item.authority %}<p class="where">{{ item.authority }}</p>{% endif %}
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-  {% if profile.skills %}<section><h3>Skills</h3><ul class="skills">{% for skill in profile.skills %}<li>{{ skill }}</li>{% endfor %}</ul></section>{% endif %}
-  <p class="updated">Updated {{ updated.strftime("%B %Y") }}</p>
+    </section>
+    {% endif %}
+  </div>
+  {% if profile %}
+  <aside>
+    {% if profile.skills %}<section class="panel"><h3>Skills</h3><ul class="chips">{% for skill in profile.skills %}<li>{{ skill }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if profile.certifications %}
+    <section class="panel">
+      <h3>Certifications</h3>
+      <ul class="plain">
+        {% for item in profile.certifications %}
+        <li><strong>{% if item.url %}<a href="{{ item.url }}" rel="noopener">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</strong>{% if item.authority or item.start %}<span>{{ item.authority }}{% if item.authority and item.start %} · {% endif %}{{ item.start }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if profile.education %}
+    <section class="panel">
+      <h3>Education</h3>
+      <ul class="plain">
+        {% for item in profile.education %}
+        <li><strong>{{ item.school }}</strong>{% if item.degree %}<span>{{ item.degree }}</span>{% endif %}{% if item.start or item.end %}<span>{{ item.start }}{% if item.start and item.end %} – {% endif %}{{ item.end }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    <p class="updated">Profile updated {{ updated.strftime("%B %Y") }}</p>
+  </aside>
   {% endif %}
 </div>
 {% endblock %}

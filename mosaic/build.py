@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 from datetime import date
@@ -20,6 +21,20 @@ PAGES = {"index.html": "home", "professional.html": "professional", "personal.ht
 MAX_POSTS = 200  # keeps the site well inside the free 250 MB limit
 
 
+def points(text: str) -> list[str]:
+    """Split a description into its bullet points, undoing the line wrapping of a PDF."""
+    if not re.search(r"[•●▪◦]", text):
+        return [line.strip() for line in text.splitlines() if line.strip()]
+    return [part.strip() for part in re.split(r"[•●▪◦]", " ".join(text.split())) if part.strip()]
+
+
+def headline_parts(headline: str) -> tuple[str, list[str]]:
+    """Split "Role | A, B | C" into the role and a list of short tags."""
+    parts = [part.strip() for part in headline.split("|") if part.strip()]
+    tags = [tag.strip() for part in parts[1:] for tag in part.split(",") if tag.strip()]
+    return (parts[0] if parts else ""), tags
+
+
 def build(content_dir: Path, out_dir: Path) -> list[str]:
     """Write the site to out_dir and return problems found in the content."""
     posts, problems = load_posts(content_dir)
@@ -30,6 +45,8 @@ def build(content_dir: Path, out_dir: Path) -> list[str]:
     updated = date.fromisoformat(profile["updated"]) if profile else None
     site = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True)
+    env.filters["points"] = points
+    role, tags = headline_parts(profile["headline"]) if profile else ("", [])
 
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -42,7 +59,8 @@ def build(content_dir: Path, out_dir: Path) -> list[str]:
     for filename, section in PAGES.items():
         shown = [post for post in posts if section in ("home", post.section)]
         html = env.get_template(filename).render(
-            site=site, section=section, posts=shown, profile=profile, updated=updated, quote=quote, summary=summaries.get(section)
+            site=site, section=section, posts=shown, profile=profile, updated=updated, quote=quote,
+            summary=summaries.get(section), role=role, tags=tags,
         )
         (out_dir / filename).write_text(html, encoding="utf-8")
     (out_dir / "updates").mkdir()

@@ -6,11 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if post and post.title %}{{ post.title }} · {% elif section and section != "home" %}{{ section|capitalize }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ site.tagline }}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body class="theme-{{ theme }}">
   <header class="top">
-    <a class="brand" href="/">{{ site.title }}</a>
+    <a class="brand" href="/">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect class="t1" width="9" height="9" rx="2"/><rect class="t2" x="11" width="9" height="9" rx="2"/><rect class="t3" y="11" width="9" height="9" rx="2"/><rect class="t4" x="11" y="11" width="9" height="9" rx="2"/></svg>
+      <span>{{ site.title }}</span>
+    </a>
     <nav aria-label="Sections">
       {% for key, label, href in [("home", "Home", "/"), ("professional", "Professional", "/professional.html"), ("personal", "Personal", "/personal.html")] %}
       <a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -18,6 +22,10 @@
     </nav>
   </header>
   <main>{% block main %}{% endblock %}</main>
-  <footer><p>{{ site.tagline }}</p></footer>
+  <footer>
+    <p class="foot-brand">{{ site.title }}</p>
+    <p>{{ site.tagline }}</p>
+    <p class="foot-note">This site updates itself every morning.</p>
+  </footer>
 </body>
 </html>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <article class="update {{ post.section }} {{ post.layout }}">
+  <a class="back" href="/{{ post.section }}.html"><span aria-hidden="true">←</span> More {{ post.section }} updates</a>
   <p class="meta">{{ post.section|capitalize }} · <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at.strftime("%B %Y") }}</time></p>
   <h1>{{ post.title }}</h1>
   <p class="text">{{ post.text }}</p>
@@ -9,6 +10,5 @@
     {% for image in post.images %}<img src="/media/{{ image.file }}" alt="{{ image.alt }}" loading="lazy">{% endfor %}
   </div>
   {% endif %}
-  <p><a href="/{{ post.section }}.html">More {{ post.section }} updates</a></p>
 </article>
 {% endblock %}

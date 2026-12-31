@@ -4,7 +4,28 @@
 <section class="hero">
   <p class="label">Personal</p>
   <h1>{{ site.personal_tagline }}</h1>
-  {% if summary %}<p class="summary">{{ summary }}</p>{% endif %}
+  {% if summary %}<p class="pull">{{ summary }}</p>{% endif %}
 </section>
-{% if posts %}{{ tiles.grid(posts) }}{% else %}<p class="empty">No personal updates yet.</p>{% endif %}
+{% set words = site.personal_tagline.replace(".", " ").split() %}
+{% if words %}
+<div class="marquee" aria-hidden="true">
+  <div class="track">{% for _ in range(8) %}{% for word in words %}<span>{{ word }}</span>{% endfor %}{% endfor %}</div>
+</div>
+{% endif %}
+{% if posts %}
+{% set first = posts[0] %}
+<article class="tile personal spotlight">
+  {% if first.images %}<div class="frame"><img src="/media/{{ first.images[0].file }}" alt="{{ first.images[0].alt }}"></div>{% endif %}
+  <div class="body">
+    <p class="num" aria-hidden="true">01</p>
+    <p class="meta">Latest · <time datetime="{{ first.published_at.isoformat() }}">{{ first.published_at.strftime("%B %Y") }}</time></p>
+    <h2>{{ first.title }}</h2>
+    {% if first.summary %}<p class="text">{{ first.summary }}</p>{% endif %}
+    <a class="source" href="/updates/{{ first.id }}.html">Read the story <span aria-hidden="true">→</span></a>
+  </div>
+</article>
+{% if posts[1:] %}{{ tiles.heading("More") }}{{ tiles.grid(posts[1:]) }}{% endif %}
+{% else %}
+<p class="empty">No personal updates yet.</p>
+{% endif %}
 {% endblock %}

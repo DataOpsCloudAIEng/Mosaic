@@ -1,15 +1,21 @@
+{% macro card(post) %}
+<article class="tile {{ post.section }}">
+  {% if post.images %}<div class="frame"><img src="/media/{{ post.images[0].file }}" alt="{{ post.images[0].alt }}" loading="lazy"></div>{% endif %}
+  <div class="body">
+    <p class="meta">{{ post.section|capitalize }} · <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at.strftime("%B %Y") }}</time></p>
+    <h2>{{ post.title }}</h2>
+    {% if post.summary %}<p class="text">{{ post.summary }}</p>{% endif %}
+    <a class="source" href="/updates/{{ post.id }}.html">{{ "See the photos" if post.layout == "gallery" and not post.summary else "Read more" }} <span aria-hidden="true">→</span></a>
+  </div>
+</article>
+{% endmacro %}
+
 {% macro grid(posts) %}
 <div class="mosaic">
-  {% for post in posts %}
-  <article class="tile {{ post.section }}">
-    {% if post.images %}<img src="/media/{{ post.images[0].file }}" alt="{{ post.images[0].alt }}" loading="lazy">{% endif %}
-    <div class="body">
-      <p class="meta">{{ post.section|capitalize }} · <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at.strftime("%B %Y") }}</time></p>
-      <h2>{{ post.title }}</h2>
-      {% if post.summary %}<p class="text">{{ post.summary }}</p>{% endif %}
-      <a class="source" href="/updates/{{ post.id }}.html">{{ "See the photos" if post.layout == "gallery" and not post.summary else "Read more" }}</a>
-    </div>
-  </article>
-  {% endfor %}
+  {% for post in posts %}{{ card(post) }}{% endfor %}
 </div>
+{% endmacro %}
+
+{% macro heading(text) %}
+<div class="section-head"><h2>{{ text }}</h2></div>
 {% endmacro %}

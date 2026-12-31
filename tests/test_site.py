@@ -1,8 +1,9 @@
 import json
+import re
 
 import pytest
 
-from mosaic.build import ROOT, build
+from mosaic.build import ROOT, build, headline_parts, points
 from mosaic.posts import InvalidPost, parse_post
 
 VALID = {
@@ -66,3 +67,18 @@ def test_post_text_is_escaped(tmp_path):
 def test_unsafe_or_malformed_fields_are_rejected(change):
     with pytest.raises(InvalidPost):
         parse_post({**VALID, **change})
+
+
+def test_bundled_fonts_exist_and_are_allowed():
+    css = (ROOT / "static/style.css").read_text()
+    fonts = re.findall(r'url\("/(fonts/[^"]+)"\)', css)
+    assert len(fonts) == 5 and all((ROOT / "static" / font).is_file() for font in fonts)
+    assert "font-src 'self'" in (ROOT / "static/staticwebapp.config.json").read_text()
+
+
+def test_descriptions_become_clean_bullet_points():
+    wrapped = "• Built the lakehouse for\nten teams.\n• Cut costs."
+    assert points(wrapped) == ["Built the lakehouse for ten teams.", "Cut costs."]
+    assert points("One line.\nAnother line.") == ["One line.", "Another line."]
+    assert headline_parts("Engineer | Python, SQL | M.Tech") == ("Engineer", ["Python", "SQL", "M.Tech"])
+    assert headline_parts("") == ("", [])

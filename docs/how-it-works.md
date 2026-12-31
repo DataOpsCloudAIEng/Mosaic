@@ -139,14 +139,15 @@ Every loader treats a damaged file as "missing" and reports it, so one bad file 
 
 | Page | Shows | Look |
 |---|---|---|
-| Home | Today's quote, your name and headline, doors to Work and Life, latest updates | Dark and reflective, serif type |
-| Professional | Summary, about, updates, experience timeline, education, certifications, skills | Data console: grid, monospace |
-| Personal | Summary and photo-first update tiles | Sports poster: stripes, bold italic headings |
+| Home | Today's quote, your name, role and tags, doors to Work and Life, latest updates | Dark and reflective, serif type, slow rings behind the quote |
+| Professional | AI summary, counts, about, updates, experience timeline, with skills, certifications and education beside it | Data console: grid, monospace |
+| Personal | Summary, a moving word strip, the latest story large, then the rest | Sports poster: stripes, bold italic headings |
 | One page per update | Text and photos | Follows its section |
 
 Each update gets a layout from its content: **article** (no photos), **feature** (one or two) or **gallery**
 (three or more). Every page uses the same card grid. On cards, every picture fills the same 4:3 frame. On an
-update's own page, every picture is shown whole at the same height. The site uses no JavaScript, no cookies and no outside fonts. Its security headers
+update's own page, every picture is shown whole at the same height. The site uses no JavaScript and no cookies, and loads nothing from other
+sites: its four open-licensed fonts are bundled in `static/fonts/`. Its security headers
 (`static/staticwebapp.config.json`) only allow content from the site itself.
 
 ## How AI is used, and kept honest

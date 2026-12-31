@@ -2,22 +2,39 @@
 {% import "tiles.html" as tiles %}
 {% block main %}
 {% if quote %}
-<section class="quote by-{{ quote.key }}">
+<section class="quote by-{{ quote.key }}{% if quote.text|length > 170 %} long{% endif %}">
+  <div class="rings" aria-hidden="true"></div>
   <p class="label">{{ site.quote_label }}</p>
   <blockquote><p>{{ quote.text }}</p></blockquote>
-  <p class="by">{{ quote.author }} <a href="{{ quote.url }}" rel="noopener">via Wikiquote</a></p>
+  <p class="by"><span class="dot" aria-hidden="true"></span>{{ quote.author }} <a href="{{ quote.url }}" rel="noopener">via Wikiquote</a></p>
 </section>
 {% endif %}
 <section class="intro">
   <h1>{{ profile.name if profile else site.title }}</h1>
-  <p class="lead">{{ profile.headline if profile else site.tagline }}</p>
-  <div class="doors">
-    <a class="door pro" href="/professional.html"><strong>Work</strong><span>{{ site.professional_tagline }}</span></a>
-    <a class="door life" href="/personal.html"><strong>Life</strong><span>{{ site.personal_tagline }}</span></a>
-  </div>
+  <p class="role">{{ role if profile else site.tagline }}</p>
+  {% if tags %}<ul class="chips">{% for tag in tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
 </section>
+{% set work = posts|selectattr("section", "equalto", "professional")|list %}
+{% set life = posts|selectattr("section", "equalto", "personal")|list %}
+{% set covers = life|selectattr("images")|list %}
+<div class="doors">
+  <a class="door pro" href="/professional.html">
+    <span class="door-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+    <strong>Work</strong>
+    <span class="tag">{{ site.professional_tagline }}</span>
+    <span class="count">{% if profile %}{{ profile.experience|length }} roles · {{ profile.certifications|length }} certifications · {% endif %}{{ work|length }} update{{ "" if work|length == 1 else "s" }}</span>
+    <span class="go" aria-hidden="true">→</span>
+  </a>
+  <a class="door life{% if covers %} has-cover{% endif %}" href="/personal.html">
+    {% if covers %}<img src="/media/{{ covers[0].images[0].file }}" alt="{{ covers[0].images[0].alt }}" loading="lazy">{% endif %}
+    <strong>Life</strong>
+    <span class="tag">{{ site.personal_tagline }}</span>
+    <span class="count">{{ life|length }} stor{{ "y" if life|length == 1 else "ies" }}</span>
+    <span class="go" aria-hidden="true">→</span>
+  </a>
+</div>
 {% if posts %}
-<h2 class="label">Latest</h2>
+{{ tiles.heading("Latest") }}
 {{ tiles.grid(posts) }}
 {% elif not profile %}
 <p class="empty">Nothing here yet. Check back soon.</p>

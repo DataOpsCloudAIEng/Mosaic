@@ -44,6 +44,7 @@ steps:
       GOOGLE_KEY_FILE: $(googleKey.secureFilePath)
       DRIVE_FOLDER_ID: $(DRIVE_FOLDER_ID)
       GEMINI_API_KEY: $(GEMINI_API_KEY)
+      GEMINI_MODEL: $(GEMINI_MODEL)
 
   - script: |
       set -e
@@ -77,3 +78,4 @@ steps:
       GITHUB_REPO: $(Build.Repository.Name)
       GITHUB_TOKEN: $(GITHUB_TOKEN)
       GEMINI_API_KEY: $(GEMINI_API_KEY)
+      GEMINI_MODEL: $(GEMINI_MODEL)

@@ -491,3 +491,23 @@ def test_a_missing_or_broken_ai_key_is_never_silent(monkeypatch):
     monkeypatch.setattr(gemini, "usage", {"ok": 3, "failed": 0, "error": ""})
     assert daily.check_ai(statuses) == [] and statuses["ai"].state == "ai_on"
     assert "**AI writing:** working" in inspector.public_status([], list(statuses.values()), None, NOW)
+
+
+def test_the_ai_model_and_key_come_from_settings(monkeypatch):
+    sent = []
+
+    def post(url, headers, **_):
+        sent.append((url, headers["x-goog-api-key"]))
+        return http_error(404).response
+
+    monkeypatch.setattr(gemini.requests, "post", post)
+    monkeypatch.setenv("GEMINI_API_KEY", "my-key")
+    monkeypatch.setenv("GEMINI_MODEL", "my-model")
+    with pytest.raises(gemini.AIError, match="check GEMINI_MODEL"):
+        gemini.request("hello", {})
+    monkeypatch.setenv("GEMINI_MODEL", "$(GEMINI_MODEL)")  # how Azure DevOps passes a variable that isn't set
+    with pytest.raises(gemini.AIError):
+        gemini.request("hello", {})
+    assert sent == [(f"{gemini.API}/my-model:generateContent", "my-key"),
+                    (f"{gemini.API}/{gemini.DEFAULT_MODEL}:generateContent", "my-key")]
+    assert gemini.status()[1].startswith(gemini.DEFAULT_MODEL)

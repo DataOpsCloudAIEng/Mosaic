@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 720" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="title">Mosaic architecture</title>
+  <desc id="desc">You add folders to Google Drive. A daily Azure DevOps pipeline runs the Profile, Updates, Summary and Quotes agents, using Gemini AI and Wikiquote, then builds and verifies the site, and the Inspector and Healer report on it. Content is committed to GitHub, which starts the deploy pipeline that publishes to Azure Static Web Apps. A Watchdog on GitHub Actions checks the site and the daily run from outside.</desc>
+  <style>
+    .h { font-size: 14px; font-weight: 700; fill: #1c2430; }
+    .c { font-size: 11.5px; fill: #4a5563; }
+    .l { font-size: 11px; fill: #33414f; }
+    .flow { stroke: #33414f; stroke-width: 1.6; fill: none; }
+    .check { stroke: #6e5aa8; stroke-width: 1.6; fill: none; stroke-dasharray: 6 5; }
+    .mid { text-anchor: middle; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#33414f"/></marker>
+    <marker id="check" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6e5aa8"/></marker>
+  </defs>
+  <rect width="1220" height="720" rx="12" fill="#fbfaf7"/>
+  <text x="30" y="48" font-size="24" font-weight="700" fill="#1c2430">Mosaic architecture</text>
+  <text x="30" y="72" class="c" font-size="13">A personal website that updates, checks and repairs itself, on free tiers.</text>
+
+  <!-- You and Drive -->
+  <rect x="30" y="110" width="190" height="60" rx="8" fill="#ffffff" stroke="#33414f" stroke-width="1.5"/>
+  <text x="125" y="136" class="h mid">You</text>
+  <text x="125" y="154" class="c mid">add one folder per update</text>
+  <path class="flow" marker-end="url(#arrow)" d="M125 170V218"/>
+  <rect x="30" y="220" width="190" height="112" rx="8" fill="#fff6e5" stroke="#c08a2d" stroke-width="1.5"/>
+  <text x="125" y="247" class="h mid">Google Drive</text>
+  <text x="125" y="266" class="c mid">the shared Mosaic folder</text>
+  <text x="125" y="283" class="c mid">photos · notes</text>
+  <text x="125" y="300" class="c mid">LinkedIn PDF or zip</text>
+  <text x="125" y="320" class="l mid">read-only access</text>
+  <path class="flow" marker-end="url(#arrow)" d="M220 276H258"/>
+
+  <!-- Legend -->
+  <text x="30" y="420" class="h">Key</text>
+  <path class="flow" marker-end="url(#arrow)" d="M30 442H80"/>
+  <text x="92" y="446" class="c">data</text>
+  <path class="check" marker-end="url(#check)" d="M30 468H80"/>
+  <text x="92" y="472" class="c">health check</text>
+
+  <!-- Daily pipeline -->
+  <rect x="260" y="90" width="520" height="380" rx="10" fill="#eef4f7" stroke="#7fa3b5" stroke-width="1.5"/>
+  <text x="276" y="116" class="h">Azure DevOps · daily pipeline</text>
+  <text x="276" y="134" class="c">07:00 India time, and after every code change · mosaic/daily.py</text>
+
+  <rect x="276" y="160" width="108" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="330" y="190" class="h mid">Profile</text>
+  <text x="330" y="208" class="c mid">reads LinkedIn</text>
+  <path class="flow" marker-end="url(#arrow)" d="M384 195H402"/>
+  <rect x="404" y="160" width="108" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="458" y="190" class="h mid">Updates</text>
+  <text x="458" y="208" class="c mid">folder to update</text>
+  <path class="flow" marker-end="url(#arrow)" d="M512 195H530"/>
+  <rect x="532" y="160" width="108" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="586" y="190" class="h mid">Summary</text>
+  <text x="586" y="208" class="c mid">page intros</text>
+  <path class="flow" marker-end="url(#arrow)" d="M640 195H658"/>
+  <rect x="660" y="160" width="108" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="714" y="190" class="h mid">Quotes</text>
+  <text x="714" y="208" class="c mid">daily quote</text>
+
+  <path class="flow" marker-end="url(#arrow)" d="M714 230V260H351V288"/>
+
+  <rect x="276" y="290" width="150" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="351" y="320" class="h mid">Build + Verifier</text>
+  <text x="351" y="338" class="c mid">checks pages and links</text>
+  <path class="flow" marker-end="url(#arrow)" d="M426 325H446"/>
+  <rect x="448" y="290" width="150" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="523" y="320" class="h mid">Inspector</text>
+  <text x="523" y="338" class="c mid">explains each folder</text>
+  <path class="flow" marker-end="url(#arrow)" d="M598 325H618"/>
+  <rect x="620" y="290" width="150" height="70" rx="8" fill="#ffffff" stroke="#2f5d73" stroke-width="1.5"/>
+  <text x="695" y="320" class="h mid">Healer</text>
+  <text x="695" y="338" class="c mid">reports, proposes fixes</text>
+
+  <rect x="276" y="390" width="494" height="58" rx="8" fill="#ffffff" stroke="#7fa3b5" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="292" y="414" class="h">content/</text>
+  <text x="292" y="433" class="c">updates · photos · profile · summaries · quote, saved only if the checks pass</text>
+
+  <!-- AI and quotes -->
+  <path class="flow" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M391 474V518"/>
+  <rect x="276" y="520" width="230" height="80" rx="8" fill="#fff6e5" stroke="#c08a2d" stroke-width="1.5"/>
+  <text x="391" y="546" class="h mid">Gemini AI</text>
+  <text x="391" y="564" class="c mid">gets text only, never photos</text>
+  <text x="391" y="584" class="l mid">GEMINI_MODEL · GEMINI_API_KEY</text>
+  <path class="flow" marker-end="url(#arrow)" d="M690 518V474"/>
+  <rect x="610" y="520" width="160" height="80" rx="8" fill="#fff6e5" stroke="#c08a2d" stroke-width="1.5"/>
+  <text x="690" y="552" class="h mid">Wikiquote</text>
+  <text x="690" y="571" class="c mid">sourced quotes</text>
+
+  <!-- GitHub, deployment and the site -->
+  <path class="flow" marker-end="url(#arrow)" d="M780 150H878"/>
+  <text x="829" y="142" class="l mid">commits content/</text>
+  <path class="flow" marker-end="url(#arrow)" d="M780 186H878"/>
+  <text x="829" y="202" class="l mid">issues, fixes</text>
+  <rect x="880" y="110" width="290" height="100" rx="8" fill="#f3f0fa" stroke="#6e5aa8" stroke-width="1.5"/>
+  <text x="1025" y="137" class="h mid">GitHub repository</text>
+  <text x="1025" y="156" class="c mid">code · content/ · full history</text>
+  <text x="1025" y="173" class="c mid">issues: status, problems, alerts</text>
+  <text x="1025" y="190" class="c mid">pull requests from the Healer</text>
+  <path class="flow" marker-end="url(#arrow)" d="M1025 210V258"/>
+  <text x="1037" y="238" class="l">every push</text>
+  <rect x="880" y="260" width="290" height="90" rx="8" fill="#eef4f7" stroke="#7fa3b5" stroke-width="1.5"/>
+  <text x="1025" y="288" class="h mid">Azure DevOps · deploy pipeline</text>
+  <text x="1025" y="308" class="c mid">test → build → deploy → verify</text>
+  <text x="1025" y="326" class="c mid">rolls back if the live check fails</text>
+  <path class="flow" marker-end="url(#arrow)" d="M1025 350V398"/>
+  <rect x="880" y="400" width="290" height="80" rx="8" fill="#e9f6ee" stroke="#3d8a5f" stroke-width="1.5"/>
+  <text x="1025" y="432" class="h mid">Azure Static Web Apps</text>
+  <text x="1025" y="451" class="c mid">the website, on the free plan</text>
+  <path class="flow" marker-end="url(#arrow)" d="M1025 528V482"/>
+  <rect x="880" y="530" width="290" height="50" rx="8" fill="#ffffff" stroke="#33414f" stroke-width="1.5"/>
+  <text x="1025" y="560" class="h mid">Visitors</text>
+
+  <!-- Watchdog -->
+  <rect x="880" y="620" width="290" height="70" rx="8" fill="#f3f0fa" stroke="#6e5aa8" stroke-width="1.5"/>
+  <text x="1025" y="648" class="h mid">GitHub Actions · Watchdog</text>
+  <text x="1025" y="667" class="c mid">daily: is the site up? did the run report in?</text>
+  <path class="check" marker-end="url(#check)" d="M1170 655H1196V440H1172"/>
+  <path class="check" marker-end="url(#check)" d="M1196 440V160H1172"/>
+</svg>

@@ -7,6 +7,8 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 
 For the full explanation of the design, see [docs/how-it-works.md](docs/how-it-works.md).
 
+![Mosaic architecture](docs/architecture.svg)
+
 | Agent | What it does | Code |
 |---|---|---|
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |
@@ -67,6 +69,7 @@ or a LinkedIn zip. Google Docs can't be read from a local folder. Keep it outsid
 repository is public. Waiting times are skipped so you see everything; add `LIVE=1` to apply them.
 
 **AI text and real Drive** are optional. Copy `.env.example` to `.env`, which Git ignores, and fill in what you need.
+The AI key and model are `GEMINI_API_KEY` and `GEMINI_MODEL`, the same names as the pipeline variables.
 Keep the Google key file outside this project.
 
 **Only the real services can test** the Azure deployment and rollback, saving to GitHub, the GitHub issues, the
@@ -186,6 +189,7 @@ Do this after the first deployment.
 | `GITHUB_TOKEN` | The token from step 2 | Yes |
 | `DRIVE_FOLDER_ID` | Last part of the Drive folder's web address | |
 | `GEMINI_API_KEY` | Your Gemini key | Yes |
+| `GEMINI_MODEL` | Optional. The Gemini model that writes the text; the default is `gemini-3.5-flash-lite` | |
 | `SITE_URL` | The website's address, starting with `https://` | |
 
 4. The secure file `google-service-account.json` must exist before the first run.

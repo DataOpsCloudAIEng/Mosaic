@@ -10,6 +10,13 @@ from mosaic.config import setting
 API = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 RETRY_WAITS = (5, 20)
+HINTS = {
+    400: "check GEMINI_API_KEY and GEMINI_MODEL",
+    401: "the key was refused; check GEMINI_API_KEY",
+    403: "the key was refused; check GEMINI_API_KEY",
+    404: "the model was not found; check GEMINI_MODEL",
+    429: "the free limit was reached",
+}
 
 
 class AIError(Exception):
@@ -17,6 +24,11 @@ class AIError(Exception):
 
 
 usage = {"ok": 0, "failed": 0, "error": ""}  # what happened in this run, for the Inspector
+
+
+def model() -> str:
+    """The model to use: the GEMINI_MODEL setting, or the default."""
+    return setting("GEMINI_MODEL") or DEFAULT_MODEL
 
 
 def available() -> bool:
@@ -28,10 +40,10 @@ def status() -> tuple[str, str]:
     if not available():
         return "ai_off", "GEMINI_API_KEY is not set, so nothing is written by AI"
     if usage["failed"] and not usage["ok"]:
-        return "ai_failing", f"all {usage['failed']} request(s) failed ({usage['error']})"
+        return "ai_failing", f"{model()}: all {usage['failed']} request(s) failed ({usage['error']})"
     if usage["failed"]:
-        return "ai_on", f"{usage['ok']} request(s) answered, {usage['failed']} failed ({usage['error']})"
-    return "ai_on", f"{usage['ok']} request(s) answered" if usage["ok"] else "nothing needed writing today"
+        return "ai_on", f"{model()}: {usage['ok']} request(s) answered, {usage['failed']} failed ({usage['error']})"
+    return "ai_on", f"{model()}: " + (f"{usage['ok']} request(s) answered" if usage["ok"] else "nothing needed writing")
 
 
 def ask(prompt: str, properties: dict) -> dict:
@@ -47,7 +59,6 @@ def ask(prompt: str, properties: dict) -> dict:
 
 
 def request(prompt: str, properties: dict) -> dict:
-    model = setting("GEMINI_MODEL") or DEFAULT_MODEL
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -58,14 +69,15 @@ def request(prompt: str, properties: dict) -> dict:
     for wait in (*RETRY_WAITS, None):
         try:
             response = requests.post(
-                f"{API}/{model}:generateContent",
+                f"{API}/{model()}:generateContent",
                 headers={"x-goog-api-key": setting("GEMINI_API_KEY") or ""},
                 json=body,
                 timeout=120,
             )
             if response.ok:
                 break
-            problem = f"HTTP {response.status_code}"
+            code = response.status_code
+            problem = f"HTTP {code}" + (f", {HINTS[code]}" if code in HINTS else "")
             temporary = response.status_code == 429 or response.status_code >= 500
         except requests.RequestException as error:
             problem, temporary = type(error).__name__, True

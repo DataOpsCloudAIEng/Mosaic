@@ -20,27 +20,7 @@ on free tiers.
 
 ## The big picture
 
-```mermaid
-flowchart LR
-  you(["You"]) -->|"folders: photos, notes, LinkedIn file"| drive[("Google Drive: Mosaic folder")]
-
-  subgraph daily ["Azure DevOps: daily pipeline"]
-    direction LR
-    profile["Profile"] --> updates["Updates"] --> summary["Summary"] --> quotes["Quotes"]
-    quotes --> check["Build and Verifier"] --> inspector["Inspector"] --> healer["Healer"]
-  end
-
-  drive --> profile
-  drive --> updates
-  gemini[("Gemini AI")] <--> daily
-  wikiquote[("Wikiquote")] --> quotes
-  check -->|"commits content/"| repo[("GitHub repository")]
-  healer -->|"issues and pull requests"| repo
-  repo -->|"every push"| deploy["Azure DevOps: deploy pipeline"]
-  deploy --> site(["Azure Static Web Apps: the website"])
-  watchdog["GitHub Actions: Watchdog"] -.->|"is it up?"| site
-  watchdog -.->|"did the daily run report in?"| repo
-```
+![Mosaic architecture](architecture.svg)
 
 There is no server and no database. The website is plain files (HTML, CSS and images) that are rebuilt from the
 `content/` folder in the repository. Git is the database: every change to the site is a commit, so it can be
@@ -165,12 +145,15 @@ Every loader treats a damaged file as "missing" and reports it, so one bad file 
 | One page per update | Text and photos | Follows its section |
 
 Each update gets a layout from its content: **article** (no photos), **feature** (one or two) or **gallery**
-(three or more). The site uses no JavaScript, no cookies and no outside fonts. Its security headers
+(three or more). Every page uses the same card grid. On cards, every picture fills the same 4:3 frame. On an
+update's own page, every picture is shown whole at the same height. The site uses no JavaScript, no cookies and no outside fonts. Its security headers
 (`static/staticwebapp.config.json`) only allow content from the site itself.
 
 ## How AI is used, and kept honest
 
-All AI calls go through `mosaic/gemini.py`, which uses Gemini's free tier and retries brief failures.
+All AI calls go through `mosaic/gemini.py`, which uses Gemini's free tier and retries brief failures. The key
+and the model are settings, `GEMINI_API_KEY` and `GEMINI_MODEL`: pipeline variables in Azure DevOps, and lines
+in `.env` for local runs. The Inspector shows which model was used and whether it answered.
 
 | Where | What the AI gets | What keeps it honest |
 |---|---|---|
@@ -292,7 +275,7 @@ Only the real services can prove the Azure deployment, the rollback, saving to G
 | Wait before a personal update is published | `QUIET_PERIOD` in `mosaic/updates/agent.py` | 7 days |
 | Photos per update, photo size | `MAX_CHOSEN`, `WEB_LONG_SIDE` in `mosaic/updates/photos.py` | 10, 1600 pixels |
 | Quote authors, length and filter | `AUTHORS`, `MIN_LENGTH`, `MAX_LENGTH`, `AVOID` in `mosaic/quotes.py` | |
-| AI model | `GEMINI_MODEL` variable | `gemini-3.5-flash-lite` |
+| AI model and key | `GEMINI_MODEL` and `GEMINI_API_KEY`, as pipeline variables and in `.env` | `gemini-3.5-flash-lite` |
 | Most updates shown | `MAX_POSTS` in `mosaic/build.py` | 200 |
 
 ## Known limits

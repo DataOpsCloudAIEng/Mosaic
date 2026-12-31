@@ -189,7 +189,7 @@ def unpublish(post: dict, content: Path) -> None:
     (content / "posts" / f"{post['id']}.json").unlink()
 
 
-def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime) -> None:
+def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime, wait: bool = True) -> None:
     children = sorted(files_in(drive, folder["id"]), key=lambda file: file["name"])
     photos = [file for file in children if Path(file["name"]).suffix.lower() in EXTENSIONS]
     texts = [file for file in children if is_text(file)]
@@ -212,7 +212,7 @@ def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime)
     if current and current.get("version") == version:
         raise NotYet("already published", "published")
     added = max(map(created, photos + texts))
-    if now < added + UPLOAD_SETTLE:
+    if wait and now < added + UPLOAD_SETTLE:
         raise NotYet("files were added in the last 10 minutes", "settling")
     note = "\n\n".join(drive.read_text(file).strip() for file in texts).replace("\r\n", "\n").strip()
     if OPT_OUT in note.lower():
@@ -229,11 +229,16 @@ def publish_from_drive(drive: Drive, folder: dict, content: Path, now: datetime)
             path = Path(temp) / f"{number:04}{Path(file['name']).suffix.lower()}"
             drive.download(file, path)
             files.append((path, created(file)))
-        publish(update, files, note, added, content, now, version, current)
+        publish(update, files, note, added, content, now, version, current, wait)
 
 
 def run_drive(
-    drive: Drive, root_id: str, content: Path, now: datetime, statuses: dict[str, Status] | None = None
+    drive: Drive,
+    root_id: str,
+    content: Path,
+    now: datetime,
+    statuses: dict[str, Status] | None = None,
+    wait: bool = True,
 ) -> list[Problem]:
     """Handle every folder. One bad folder never blocks the others."""
     problems, statuses = [], {} if statuses is None else statuses
@@ -253,7 +258,7 @@ def run_drive(
             statuses[folder["id"]] = Status("updates", folder["name"], state, message)
 
         try:
-            publish_from_drive(drive, folder, content, now)
+            publish_from_drive(drive, folder, content, now, wait)
             note("published", "new or changed in this run")
         except NotYet as reason:
             note(reason.state, str(reason))

@@ -41,18 +41,31 @@ The open GitHub issue "Mosaic status" shows totals only, because anyone can read
 The Watchdog runs on GitHub Actions, separately from Azure DevOps. GitHub pauses it after 60 days without any
 commit; the Inspector tells you if that happens.
 
-## Preview locally
+## Run it on this computer
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-.venv/bin/python -m mosaic.build --samples   # made-up content, preview only
-.venv/bin/python -m http.server 8000 --bind 127.0.0.1 --directory dist
-```
+You need Python 3.12 or later. The first command sets everything up. Nothing here publishes anything.
 
-Then open http://localhost:8000. Without `--samples`, the site uses the real content in `content/`.
-Change the title and tagline in `site.json`.
+| Command | What it does |
+|---|---|
+| `make check` | Tests everything: the unit tests, then every agent on made-up content |
+| `make demo` | Shows the site with made-up content |
+| `make preview FOLDER=~/Mosaic` | Shows the site with your own folder |
+| `make drive` | Shows the site with your real Google Drive folder |
+
+The last three serve the site at http://127.0.0.1:8000 and print what the Inspector, Healer and Verifier say.
+They run the same agents as Azure, and the local server uses the same security headers and 404 page.
+
+**Your own folder** is laid out like the one in Drive: one folder per update, with photos, `.txt` or `.md` notes,
+or a LinkedIn zip. Google Docs can't be read from a local folder. Keep it outside this project, because the
+repository is public. Waiting times are skipped so you see everything; add `LIVE=1` to apply them.
+
+**AI text and real Drive** are optional. Copy `.env.example` to `.env`, which Git ignores, and fill in what you need.
+Keep the Google key file outside this project.
+
+**Only the real services can test** the Azure deployment and rollback, saving to GitHub, the GitHub issues, the
+schedule and the Watchdog.
+
+Change the site's title and tagline in `site.json`.
 
 ## Add an update
 
@@ -85,12 +98,7 @@ Deleting a Drive folder does not remove its update. Removed updates stay in the 
 Photos are never sent to an AI service. **Folder names and notes are sent to Gemini**, whose free tier may use them
 to improve Google's products and may show them to human reviewers, so keep private details out of them.
 
-Preview an update from this computer, without publishing it:
-
-```sh
-.venv/bin/python -m mosaic.updates.agent --folder "/path/to/Goa personal"
-.venv/bin/python -m mosaic.build --preview
-```
+To see an update before it is published, use `make preview` or `make drive`.
 
 ### Connect Google Drive
 
@@ -119,12 +127,7 @@ The next daily run updates the site from the newest file. It publishes your name
 education, certifications and skills, including any you hide on LinkedIn. It never reads your address, birth date,
 email, messages or contacts, and sends nothing to an AI service.
 
-Preview it without publishing:
-
-```sh
-.venv/bin/python -m mosaic.linkedin_profile --file /path/to/download.zip
-.venv/bin/python -m mosaic.build --preview
-```
+The file can include details you hide on LinkedIn, so check it first with `make preview` or `make drive`.
 
 ## Deploy to Azure
 

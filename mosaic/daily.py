@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mosaic import linkedin_profile, verifier
+from mosaic import linkedin_profile, quotes, verifier
 from mosaic.build import build
 from mosaic.config import setting
 from mosaic.health import BUG, OWNER, REPORT, ROOT, TEMPORARY, Problem, Status, from_exception, save_report
@@ -80,6 +80,7 @@ def main() -> None:
     problems = run_agent("live site", check_live_site)
     problems += run_agent("profile", lambda: linkedin_profile.run(content, statuses))
     problems += run_updates(content, statuses)
+    problems += run_agent("quotes", lambda: quotes.run(content, datetime.now(timezone.utc), statuses))
     found, publish = check_new_site(content, ROOT / "dist")
     for problem in found:
         print(f"{problem.agent}: {problem.message}")

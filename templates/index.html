@@ -1,12 +1,25 @@
 {% extends "base.html" %}
 {% import "tiles.html" as tiles %}
 {% block main %}
-{% if profile %}
-<section class="intro">
-  <h2>{{ profile.name }}</h2>
-  <p class="text">{{ profile.headline }}</p>
-  <p><a href="/professional.html">See my experience</a></p>
+{% if quote %}
+<section class="quote by-{{ quote.key }}">
+  <p class="label">{{ site.quote_label }}</p>
+  <blockquote><p>{{ quote.text }}</p></blockquote>
+  <p class="by">{{ quote.author }} <a href="{{ quote.url }}" rel="noopener">via Wikiquote</a></p>
 </section>
 {% endif %}
-{% if posts %}{{ tiles.grid(posts) }}{% elif not profile %}<p class="empty">Nothing here yet. Check back soon.</p>{% endif %}
+<section class="intro">
+  <h1>{{ profile.name if profile else site.title }}</h1>
+  <p class="lead">{{ profile.headline if profile else site.tagline }}</p>
+  <div class="doors">
+    <a class="door pro" href="/professional.html"><strong>Work</strong><span>{{ site.professional_tagline }}</span></a>
+    <a class="door life" href="/personal.html"><strong>Life</strong><span>{{ site.personal_tagline }}</span></a>
+  </div>
+</section>
+{% if posts %}
+<h2 class="label">Latest</h2>
+{{ tiles.grid(posts) }}
+{% elif not profile %}
+<p class="empty">Nothing here yet. Check back soon.</p>
+{% endif %}
 {% endblock %}

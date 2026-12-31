@@ -1,3 +1,4 @@
+{% set theme = {"professional": "pro", "personal": "life"}.get(section, "home") %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +8,9 @@
   <meta name="description" content="{{ site.tagline }}">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <header>
-    <h1><a href="/">{{ site.title }}</a></h1>
-    <p>{{ site.tagline }}</p>
+<body class="theme-{{ theme }}">
+  <header class="top">
+    <a class="brand" href="/">{{ site.title }}</a>
     <nav aria-label="Sections">
       {% for key, label, href in [("home", "Home", "/"), ("professional", "Professional", "/professional.html"), ("personal", "Personal", "/personal.html")] %}
       <a href="{{ href }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -18,5 +18,6 @@
     </nav>
   </header>
   <main>{% block main %}{% endblock %}</main>
+  <footer><p>{{ site.tagline }}</p></footer>
 </body>
 </html>

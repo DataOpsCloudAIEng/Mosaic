@@ -26,7 +26,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from mosaic import daily, linkedin_profile, verifier
+from mosaic import daily, linkedin_profile, quotes, verifier
 from mosaic.config import setting
 from mosaic.health import ROOT, Problem, Status
 from mosaic.healer import describe
@@ -161,7 +161,9 @@ def make_demo(root: Path) -> None:
         os.utime(path, (old, old))
 
 
-def run_agents(drive: Drive | LocalDrive, root_id: str, wait: bool) -> tuple[list[Problem], list[Status]]:
+def run_agents(
+    drive: Drive | LocalDrive, root_id: str, wait: bool, daily_quote: bool = False
+) -> tuple[list[Problem], list[Status]]:
     """The daily run, writing to preview/ and dist/ only."""
     if CONTENT.exists():
         shutil.rmtree(CONTENT)
@@ -171,6 +173,11 @@ def run_agents(drive: Drive | LocalDrive, root_id: str, wait: bool) -> tuple[lis
     problems += daily.run_agent(
         "updates", lambda: updates.run_drive(drive, root_id, CONTENT, now, statuses, wait=wait)
     )
+    if daily_quote:
+        problems += daily.run_agent("quotes", lambda: quotes.run(CONTENT, now, statuses))
+    else:
+        CONTENT.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "samples/quote.json", CONTENT / "quote.json")  # a made-up stand-in
     found, _ = daily.check_new_site(CONTENT, SITE)
     return problems + found, list(statuses.values())
 
@@ -223,7 +230,7 @@ def main() -> None:
                 sys.exit("Set GOOGLE_KEY_FILE and DRIVE_FOLDER_ID in .env first; the README explains how")
             drive = Drive(Path(key_file).expanduser())
         print("AI text: on" if setting("GEMINI_API_KEY") else "AI text: off (no GEMINI_API_KEY in .env)")
-        problems, statuses = run_agents(drive, root_id, wait=args.as_live)
+        problems, statuses = run_agents(drive, root_id, wait=args.as_live, daily_quote=True)
     show(problems, statuses)
 
     try:

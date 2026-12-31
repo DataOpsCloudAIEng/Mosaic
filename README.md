@@ -10,6 +10,7 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |
 | Updates | Turns each Google Drive folder into a professional or personal update | `mosaic/updates/` |
 | Verifier | Checks the site before and after it goes live | `mosaic/verifier.py` |
+| Quotes | Picks a daily quote by B. R. Ambedkar or Osho from Wikiquote for the home page | `mosaic/quotes.py` |
 | Inspector | Explains what happened to every folder | `mosaic/inspector.py` |
 | Healer | Reports problems and suggests code fixes | `mosaic/healer.py` |
 | Watchdog | Raises the alarm if the daily run or the site stops | `mosaic/watchdog.py` |
@@ -65,7 +66,7 @@ Keep the Google key file outside this project.
 **Only the real services can test** the Azure deployment and rollback, saving to GitHub, the GitHub issues, the
 schedule and the Watchdog.
 
-Change the site's title and tagline in `site.json`.
+Change the site's title, tagline and the headings of each section in `site.json`.
 
 ## Add an update
 
@@ -111,6 +112,16 @@ To see an update before it is published, use `make preview` or `make drive`.
    then delete your local copy.
 
 Then follow **Set up the daily run** below.
+
+## The daily quote
+
+Each morning the Quotes agent reads the Wikiquote pages for B. R. Ambedkar and Osho and puts one quote on the
+home page, alternating between them. It only uses quotes that Wikiquote lists with a source, between 40 and 280
+characters, and leaves out crude ones and ones about communities, politics and sex (the `AVOID` list in `mosaic/quotes.py`).
+If Wikiquote can't be reached, the last quote stays.
+
+The choice is automatic, so read the home page now and then. To replace a quote, edit `content/quote.json`
+on GitHub; it stays until the next morning.
 
 ## Update your LinkedIn profile
 

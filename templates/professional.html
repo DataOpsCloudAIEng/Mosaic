@@ -2,60 +2,64 @@
 {% import "tiles.html" as tiles %}
 {% macro dates(item) %}{{ item.start }}{% if item.start or item.end %} – {{ item.end or "Present" }}{% endif %}{% endmacro %}
 {% block main %}
-{% if profile %}
 <div class="profile">
-  <section class="intro">
-    <h2>{{ profile.name }}</h2>
-    <p class="text">{{ profile.headline }}</p>
+  <section class="hero">
+    <p class="label">{{ site.professional_tagline }}</p>
+    <h1>{{ profile.name if profile else "Professional" }}</h1>
+    {% if profile %}<p class="lead">{{ profile.headline }}</p>{% endif %}
   </section>
-  {% if profile.summary %}<section><h3>About</h3><p class="text">{{ profile.summary }}</p></section>{% endif %}
+  {% if profile and profile.summary %}<section><h3>About</h3><p class="text">{{ profile.summary }}</p></section>{% endif %}
   {% if posts %}<section><h3>Latest updates</h3>{{ tiles.grid(posts) }}</section>{% endif %}
+  {% if not profile and not posts %}<p class="empty">No professional updates yet.</p>{% endif %}
+  {% if profile %}
   {% if profile.experience %}
   <section>
     <h3>Experience</h3>
-    {% for job in profile.experience %}
-    <article class="entry">
-      <p class="when">{{ dates(job) }}</p>
-      <div>
-        <h4>{{ job.title }}</h4>
-        <p class="where">{{ job.company }}{% if job.location %}, {{ job.location }}{% endif %}</p>
-        {% if job.description %}<p class="text">{{ job.description }}</p>{% endif %}
-      </div>
-    </article>
-    {% endfor %}
+    <div class="rail">
+      {% for job in profile.experience %}
+      <article class="entry">
+        <p class="when">{{ dates(job) }}</p>
+        <div>
+          <h4>{{ job.title }}</h4>
+          <p class="where">{{ job.company }}{% if job.location %}, {{ job.location }}{% endif %}</p>
+          {% if job.description %}<p class="text">{{ job.description }}</p>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
   </section>
   {% endif %}
   {% if profile.education %}
   <section>
     <h3>Education</h3>
-    {% for item in profile.education %}
-    <article class="entry">
-      <p class="when">{{ item.start }}{% if item.start and item.end %} – {% endif %}{{ item.end }}</p>
-      <div><h4>{{ item.school }}</h4>{% if item.degree %}<p class="where">{{ item.degree }}</p>{% endif %}</div>
-    </article>
-    {% endfor %}
+    <div class="rail">
+      {% for item in profile.education %}
+      <article class="entry">
+        <p class="when">{{ item.start }}{% if item.start and item.end %} – {% endif %}{{ item.end }}</p>
+        <div><h4>{{ item.school }}</h4>{% if item.degree %}<p class="where">{{ item.degree }}</p>{% endif %}</div>
+      </article>
+      {% endfor %}
+    </div>
   </section>
   {% endif %}
   {% if profile.certifications %}
   <section>
     <h3>Certifications</h3>
-    {% for item in profile.certifications %}
-    <article class="entry">
-      <p class="when">{{ item.start }}</p>
-      <div>
-        <h4>{% if item.url %}<a href="{{ item.url }}" rel="noopener">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h4>
-        {% if item.authority %}<p class="where">{{ item.authority }}</p>{% endif %}
-      </div>
-    </article>
-    {% endfor %}
+    <div class="rail">
+      {% for item in profile.certifications %}
+      <article class="entry">
+        <p class="when">{{ item.start }}</p>
+        <div>
+          <h4>{% if item.url %}<a href="{{ item.url }}" rel="noopener">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h4>
+          {% if item.authority %}<p class="where">{{ item.authority }}</p>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
   </section>
   {% endif %}
   {% if profile.skills %}<section><h3>Skills</h3><ul class="skills">{% for skill in profile.skills %}<li>{{ skill }}</li>{% endfor %}</ul></section>{% endif %}
   <p class="updated">Updated {{ updated.strftime("%B %Y") }}</p>
+  {% endif %}
 </div>
-{% elif posts %}
-{{ tiles.grid(posts) }}
-{% else %}
-<p class="empty">No professional updates yet.</p>
-{% endif %}
 {% endblock %}

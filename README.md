@@ -5,6 +5,8 @@ updates, all taken from one shared Google Drive folder. New content is picked up
 
 ## How it works
 
+For the full explanation of the design, see [docs/how-it-works.md](docs/how-it-works.md).
+
 | Agent | What it does | Code |
 |---|---|---|
 | Profile | Turns a LinkedIn data download into the Professional page | `mosaic/linkedin_profile.py` |

@@ -83,3 +83,16 @@ def test_every_pipeline_variable_is_explained_in_the_readme():
 def test_the_real_run_and_the_local_run_use_the_same_agents():
     assert daily.updates is agent is local.updates
     assert daily.linkedin_profile is linkedin_profile is local.linkedin_profile
+
+
+def test_the_documentation_only_names_files_and_settings_that_exist():
+    text = (ROOT / "docs/how-it-works.md").read_text()
+    paths = set(re.findall(r"`((?:mosaic|templates|static|infra|tests|\.github)/[\w./-]*\w|[\w-]+\.(?:yml|json))`", text))
+    assert len(paths) > 20
+    for path in paths:
+        assert (ROOT / path).exists(), path
+    for name in ("photos.py", "story.py", "drive.py"):
+        assert (ROOT / "mosaic/updates" / name).is_file()
+    code = "".join(path.read_text() for path in (ROOT / "mosaic").rglob("*.py"))
+    for setting in set(re.findall(r"`([A-Z][A-Z_]{3,})`", text)):
+        assert setting in code, setting

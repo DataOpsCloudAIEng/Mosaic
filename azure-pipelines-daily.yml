@@ -5,7 +5,7 @@ trigger:
   branches:
     include: [main]
   paths:
-    exclude: [content]
+    exclude: [content, docs]
 pr: none
 
 schedules:

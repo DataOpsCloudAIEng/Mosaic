@@ -28,7 +28,7 @@ TITLE = "Mosaic needs attention"
 PROTECTED = {"mosaic/healer.py", "mosaic/health.py", "mosaic/github.py", "mosaic/watchdog.py"}  # the Healer can't loosen its own rules
 MAX_FILES, MAX_EDITS, MAX_NEW_TEXT = 3, 5, 8000
 TEST_TIMEOUT = 300
-NEEDED_FOR_TESTS = ("mosaic", "templates", "static", "samples", "tests", "infra", ".github", "site.json", "README.md", "azure-pipelines.yml", "azure-pipelines-daily.yml")
+NEEDED_FOR_TESTS = ("mosaic", "templates", "static", "samples", "tests", "infra", "docs", ".github", "site.json", "README.md", "azure-pipelines.yml", "azure-pipelines-daily.yml")
 
 HEADINGS = {
     OWNER: "Needs you",
